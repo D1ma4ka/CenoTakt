@@ -58,15 +58,15 @@ def snapshot(db, day, values):
 
 def history(db):
     return [
-        dict(
-            day=h.day,
-            price=D(h.price) / 100,
-            base=D(h.base) / 100,
-            batches=h.batches,
-            expiring=h.expiring,
-            savings=D(h.savings) / 100,
-            avoided=D(h.avoided) / 100,
-        )
+        {
+            "day": h.day,
+            "price": D(h.price) / 100,
+            "base": D(h.base) / 100,
+            "batches": h.batches,
+            "expiring": h.expiring,
+            "savings": D(h.savings) / 100,
+            "avoided": D(h.avoided) / 100,
+        }
         for h in db.scalars(
             select(History).order_by(History.day.desc()).limit(30)
         ).all()[::-1]
@@ -111,13 +111,13 @@ def seed(db, today: date):
             base = D(rng.randint(60, 225) + shift)
             days = rng.randint(0, 14)
             basket.append(
-                dict(
-                    base=base,
-                    cost=base * D(".66"),
-                    days=days,
-                    quantity=rng.randint(5, 60),
-                    offer=quote(base, days, plan),
-                )
+                {
+                    "base": base,
+                    "cost": base * D(".66"),
+                    "days": days,
+                    "quantity": rng.randint(5, 60),
+                    "offer": quote(base, days, plan),
+                }
             )
         snapshot(db, today - timedelta(days=offset), totals(basket))
     from app.modules.products.catalog import render

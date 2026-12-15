@@ -1,18 +1,17 @@
 """Демо-правила. Денежные входы и выходы в рублях."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP
 from decimal import Decimal as D
-from typing import Annotated, Callable, Self
+from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
+
+from app.schemas.base import Data
 
 Money = Annotated[D, Field(gt=0, le=999999, decimal_places=2)]
 Percent = Annotated[D, Field(ge=0, le=100, decimal_places=2)]
-
-
-class Data(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
 class Input(Data):
@@ -39,6 +38,12 @@ class Model:
     params: dict[str, Parameter]
     calculate: Callable[[D, int, dict[str, D]], D]
     version: str = "1.0"
+    validate: Callable[[dict[str, D]], None] | None = None
+
+
+def validate_step(params):
+    if params["rate"] > params["last"]:
+        raise ValueError("Вторая скидка должна быть не меньше первой")
 
 
 def discount(price, percent):
@@ -95,6 +100,7 @@ MODELS = {
                 "last": rate("Вторая скидка, %", 35),
             },
             step,
+            validate=validate_step,
         ),
         Model(
             "linear",
@@ -109,13 +115,13 @@ MODELS = {
 
 def metadata():
     return [
-        dict(
-            id=m.id,
-            name=m.name,
-            version=m.version,
-            description=m.description,
-            params=m.params,
-        )
+        {
+            "id": m.id,
+            "name": m.name,
+            "version": m.version,
+            "description": m.description,
+            "params": m.params,
+        }
         for m in MODELS.values()
     ]
 
@@ -136,8 +142,8 @@ class Rule(Data):
                 value, 0 if spec.integer else 2
             ):
                 raise ValueError(f"{spec.label} вне диапазона")
-        if self.model == "step" and self.params["rate"] > self.params["last"]:
-            raise ValueError("Вторая скидка должна быть не меньше первой")
+        if m.validate:
+            m.validate(self.params)
         return self
 
 
@@ -182,8 +188,16 @@ def quote(base: D, days: int, plan: Plan) -> Quote:
     for rule in plan.rules:
         if rule.enabled:
             model = MODELS[rule.model]
+            previous = price
             price = model.calculate(price, days, rule.params)
-            steps.append(f"{model.name} → {money(price)} ₽")
+            reduction = (
+                f" −{money((previous - price) * 100 / previous):f}%"
+                if previous > price
+                else ""
+            )
+            steps.append(
+                f"{model.name}{reduction} → {money(price)} ₽".replace(".", ",")
+            )
     result = max(low, min(high, money(price)))
     if result != money(price):
         steps.append(f"Лимит → {result} ₽")
@@ -204,18 +218,20 @@ def simulate(x: Experiment):
     series = []
     for day in range(x.days, -1, -1):
         q = quote(x.base, day, x.plan)
-        series.append(dict(day=day, price=q.price, base=x.base, saving=q.saving))
+        series.append(
+            {"day": day, "price": q.price, "base": x.base, "saving": q.saving}
+        )
     # Продажи равномерно распределены по дням. Доли единиц — математическое ожидание.
     average = sum(p["price"] for p in series) / len(series)
     units = x.quantity * x.sold / 100
     before = x.quantity * x.baseline / 100
-    return dict(
-        series=series,
-        quote=q,
-        average=money(average),
-        savings=money((x.base - average) * units),
-        avoided=money((units - before) * x.cost),
-        revenue=money(units * average),
-        margin=money(units * average - x.cost * x.quantity),
-        original=money(before * x.base - x.cost * x.quantity),
-    )
+    return {
+        "series": series,
+        "quote": q,
+        "average": money(average),
+        "savings": money((x.base - average) * units),
+        "avoided": money((units - before) * x.cost),
+        "revenue": money(units * average),
+        "margin": money(units * average - x.cost * x.quantity),
+        "original": money(before * x.base - x.cost * x.quantity),
+    }

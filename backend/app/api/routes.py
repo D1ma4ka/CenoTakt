@@ -45,18 +45,18 @@ def overview(db: DB):
     stats = metrics(items)
     series = [h for h in history(db) if h["day"] < date.today()]
     series.append(dict(day=date.today(), **totals(active(items))))
-    return dict(
-        today=date.today(),
-        products=items,
-        plan=plan,
-        defaults=Plan(),
-        models=metadata(),
-        metrics=stats,
-        history=series[-30:],
-        integrations=statuses(db.bind.dialect.name),
-        scenarios=db.scalars(select(Saved).order_by(Saved.id.desc())).all(),
-        events=db.scalars(select(Log).order_by(Log.id.desc()).limit(12)).all(),
-    )
+    return {
+        "today": date.today(),
+        "products": items,
+        "plan": plan,
+        "defaults": Plan(),
+        "models": metadata(),
+        "metrics": stats,
+        "history": series[-30:],
+        "integrations": statuses(db.bind.dialect.name),
+        "scenarios": db.scalars(select(Saved).order_by(Saved.id.desc())).all(),
+        "events": db.scalars(select(Log).order_by(Log.id.desc()).limit(12)).all(),
+    }
 
 
 @router.get("/products")
@@ -106,6 +106,7 @@ def experiment(data: Experiment):
 
 @router.post("/scenarios", status_code=201)
 def store(data: Scenario, db: DB):
+    simulate(data.experiment)
     db.add(Saved(**data.model_dump(mode="json")))
     return commit(db, f"Сохранён сценарий · {data.name}")
 
@@ -126,11 +127,11 @@ def scan(data: Scan, db: DB):
             link = Link(code=key, batch_id=b.id)
             db.add(link)
             commit(db, f"Код связан с партией №{b.id}")
-    return dict(
-        mark=mark,
-        product_id=p.id if p else None,
-        batch_id=link.batch_id if link else None,
-    )
+    return {
+        "mark": mark,
+        "product_id": p.id if p else None,
+        "batch_id": link.batch_id if link else None,
+    }
 
 
 @router.post("/reset")

@@ -31,14 +31,20 @@ def test_catalog(client):
     state = client.get("overview").json()
     assert len(state["products"]) == 60 and state["metrics"]["batches"] == 119
     assert len(state["history"]) == 30
-    batch = dict(base=100, cost=50, quantity=2, made="2025-01-01", expires="2025-02-01")
-    item = dict(
-        name="Сыр",
-        producer="Луг",
-        gtin="00000000000017",
-        category="Сыры",
-        batches=[batch],
-    )
+    batch = {
+        "base": 100,
+        "cost": 50,
+        "quantity": 2,
+        "made": "2025-01-01",
+        "expires": "2025-02-01",
+    }
+    item = {
+        "name": "Сыр",
+        "producer": "Луг",
+        "gtin": "00000000000017",
+        "category": "Сыры",
+        "batches": [batch],
+    }
     created = client.post("products", json=item)
     assert created.status_code == 201
     url = f"products/{created.json()['id']}"

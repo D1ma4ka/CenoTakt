@@ -1,0 +1,102 @@
+export type Amount = string | number;
+export type Quote = { price: Amount; saving: Amount; explanation: string };
+export type Lot = {
+  id: number;
+  made: string;
+  expires: string;
+  days: number;
+  base: Amount;
+  cost: Amount;
+  quantity: number;
+  status: string;
+  offer: Quote | null;
+  bonus: Amount | null;
+};
+export type Product = {
+  id: number;
+  name: string;
+  producer: string;
+  category: string;
+  gtin: string;
+  batches: Lot[];
+};
+export type Model = {
+  id: string;
+  name: string;
+  description: string;
+  version: string;
+  params: Record<
+    string,
+    {
+      label: string;
+      default: Amount;
+      low: Amount;
+      high: Amount;
+      integer: boolean;
+    }
+  >;
+};
+export type Rule = {
+  model: string;
+  enabled: boolean;
+  params: Record<string, Amount>;
+};
+export type Plan = {
+  floor: Amount;
+  ceiling: Amount;
+  cap: Amount;
+  rules: Rule[];
+};
+export type Experiment = {
+  base: Amount;
+  cost: Amount;
+  quantity: Amount;
+  days: Amount;
+  sold: Amount;
+  baseline: Amount;
+  plan: Plan;
+};
+export type Simulation = {
+  series: { day: number; price: Amount; base: Amount; saving: Amount }[];
+  quote: Quote;
+  average: Amount;
+  savings: Amount;
+  avoided: Amount;
+  revenue: Amount;
+  margin: Amount;
+  original: Amount;
+};
+export type Snapshot = {
+  day: string;
+  price: number;
+  base: number;
+  batches: number;
+  expiring: number;
+  savings: number;
+  avoided: number;
+};
+export type Overview = {
+  today: string;
+  products: Product[];
+  plan: Plan;
+  defaults: Plan;
+  models: Model[];
+  metrics: Omit<Snapshot, "day"> & {
+    expiry: number[];
+    discounts: number[];
+    models: { name: string; value: number }[];
+    dynamic: number;
+    urgent: number;
+    stock: number;
+    net: number;
+  };
+  history: Snapshot[];
+  integrations: Record<string, string>;
+  scenarios: { id: number; name: string; experiment: Experiment }[];
+  events: { id: number; message: string; at: string }[];
+};
+export type Scan = {
+  mark: { gtin: string; serial: string; expiry: string | null };
+  product_id: number | null;
+  batch_id: number | null;
+};

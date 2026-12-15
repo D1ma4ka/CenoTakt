@@ -4,7 +4,8 @@ from typing import Annotated, Self
 from pydantic import Field, field_validator, model_validator
 
 from app.modules.datamatrix.parser import valid
-from app.modules.pricing.engine import Data, Experiment, Money
+from app.modules.pricing.engine import Experiment, Money
+from app.schemas.base import Data
 
 Label = Annotated[str, Field(min_length=1, max_length=100)]
 

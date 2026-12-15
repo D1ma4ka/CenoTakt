@@ -2,7 +2,7 @@ import re
 from datetime import datetime
 from typing import Protocol
 
-from app.modules.pricing.engine import Data
+from app.schemas.base import Data
 
 
 class Mark(Data):

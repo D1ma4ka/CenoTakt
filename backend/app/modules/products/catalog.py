@@ -12,23 +12,24 @@ def render(product, plan, today: date):
         base = money(D(b.base) / 100)
         result = quote(base, days, plan) if days >= 0 and b.quantity else None
         batches.append(
-            dict(
-                id=b.id,
-                made=b.made,
-                expires=b.expires,
-                days=days,
-                quantity=b.quantity,
-                cost=money(D(b.cost) / 100),
-                base=base,
-                status=status(days, b.quantity),
-                offer=result,
-            )
+            {
+                "id": b.id,
+                "made": b.made,
+                "expires": b.expires,
+                "days": days,
+                "quantity": b.quantity,
+                "cost": money(D(b.cost) / 100),
+                "base": base,
+                "status": status(days, b.quantity),
+                "offer": result,
+                "bonus": money(base * D(".02")) if result else None,
+            }
         )
-    return dict(
-        id=product.id,
-        name=product.name,
-        producer=product.producer,
-        category=product.category,
-        gtin=product.gtin,
-        batches=batches,
-    )
+    return {
+        "id": product.id,
+        "name": product.name,
+        "producer": product.producer,
+        "category": product.category,
+        "gtin": product.gtin,
+        "batches": batches,
+    }

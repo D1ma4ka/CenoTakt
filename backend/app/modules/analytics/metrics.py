@@ -9,13 +9,15 @@ def active(items):
 
 def totals(batches):
     n = len(batches) or 1
-    return dict(
-        price=money(sum((b["offer"].price for b in batches), D(0)) / n),
-        base=money(sum((b["base"] for b in batches), D(0)) / n),
-        batches=len(batches),
-        expiring=sum(b["days"] <= 3 for b in batches),
-        savings=money(sum((b["offer"].saving * b["quantity"] for b in batches), D(0))),
-        avoided=money(
+    return {
+        "price": money(sum((b["offer"].price for b in batches), D(0)) / n),
+        "base": money(sum((b["base"] for b in batches), D(0)) / n),
+        "batches": len(batches),
+        "expiring": sum(b["days"] <= 3 for b in batches),
+        "savings": money(
+            sum((b["offer"].saving * b["quantity"] for b in batches), D(0))
+        ),
+        "avoided": money(
             sum(
                 (
                     b["cost"] * b["quantity"] * D(".2")
@@ -25,7 +27,7 @@ def totals(batches):
                 D(0),
             )
         ),
-    )
+    }
 
 
 def metrics(items):
@@ -45,7 +47,7 @@ def metrics(items):
             (quote(b["base"], b["days"], plan).saving * b["quantity"] for b in batches),
             D(0),
         )
-        models.append(dict(name=m.name, value=money(savings)))
+        models.append({"name": m.name, "value": money(savings)})
     return dict(
         **totals(batches),
         expiry=bins([b["days"] for b in batches], [1, 3, 7]),
@@ -57,5 +59,6 @@ def metrics(items):
         urgent=sum(
             any(b["offer"] and b["days"] <= 3 for b in p["batches"]) for p in items
         ),
+        net=money(sum((b["offer"].price * b["quantity"] for b in batches), D(0))),
         stock=money(sum((b["base"] * b["quantity"] for b in batches), D(0))),
     )

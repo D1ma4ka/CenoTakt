@@ -42,18 +42,18 @@ def test_constraints():
 @pytest.mark.parametrize(
     "changes",
     [
-        dict(days=-1),
-        dict(days=366),
-        dict(quantity=0),
-        dict(base="1.001"),
-        dict(cost=0),
-        dict(sold=101),
-        dict(plan={"rules": [{"model": "bad"}]}),
-        dict(plan={"rules": [{"model": "linear", "params": {"window": 0}}]}),
+        {"days": -1},
+        {"days": 366},
+        {"quantity": 0},
+        {"base": "1.001"},
+        {"cost": 0},
+        {"sold": 101},
+        {"plan": {"rules": [{"model": "bad"}]}},
+        {"plan": {"rules": [{"model": "linear", "params": {"window": 0}}]}},
     ],
 )
 def test_validation(changes):
-    values = dict(base=100, cost=50, quantity=10, days=1, plan={})
+    values = {"base": 100, "cost": 50, "quantity": 10, "days": 1, "plan": {}}
     with pytest.raises(ValueError):
         Experiment(**(values | changes))
 
@@ -67,4 +67,36 @@ def test_simulation():
     assert len(result["series"]) == 1
     assert (
         result["margin"] == 20 and result["original"] == 0 and result["avoided"] == 150
+    )
+
+
+def test_extension(monkeypatch):
+    from app.modules.pricing.engine import MODELS, Model, Parameter, metadata
+
+    model = Model(
+        "amount",
+        "Сумма",
+        "Тестовый вычет",
+        {"amount": Parameter("Сумма", D(7), D(0), D(10))},
+        lambda price, days, p: price - p["amount"],
+    )
+    monkeypatch.setitem(MODELS, model.id, model)
+    assert metadata()[-1]["params"]["amount"].default == 7
+    assert quote(D(100), 1, Plan(rules=[Rule(model="amount")])).price == 93
+    with pytest.raises(ValueError):
+        Rule(model="amount", params={"amount": 11})
+
+
+def test_limits():
+    with pytest.raises(ValueError):
+        Rule(model="step", params={"last": 5, "rate": 10})
+    assert quote(D(".01"), 0, Plan(cap=100)).price == D(".01")
+    assert quote(D(10), 0, Plan(cap=0)).price == 10
+    assert (
+        len(
+            simulate(Experiment(base=100, cost=50, days=365, plan={}, quantity=1))[
+                "series"
+            ]
+        )
+        == 366
     )

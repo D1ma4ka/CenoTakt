@@ -3,12 +3,14 @@ from datetime import date
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.routes import router
-from app.core.database import engine
+from app.core.database import engine, root
 from app.models.tables import State
 from app.services.demo import seed
 
@@ -21,7 +23,29 @@ async def startup(app):
     yield
 
 
-app = FastAPI(title="CenoTakt", version="0.1.0", lifespan=startup)
+app = FastAPI(
+    title="CenoTakt", version="0.1.0", lifespan=startup, docs_url=None, redoc_url=None
+)
+app.mount(
+    "/swagger",
+    StaticFiles(
+        directory=root / "frontend/node_modules/swagger-ui-dist", check_dir=False
+    ),
+)
+
+
+@app.get("/docs", include_in_schema=False)
+def docs():
+    return get_swagger_ui_html(
+        openapi_url="/openapi.json",
+        title="CenoTakt API",
+        swagger_js_url="/swagger/swagger-ui-bundle.js",
+        swagger_css_url="/swagger/swagger-ui.css",
+        swagger_favicon_url="/swagger/favicon-32x32.png",
+        swagger_ui_parameters={"validatorUrl": None},
+    )
+
+
 app.include_router(router)
 
 
