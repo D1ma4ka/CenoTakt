@@ -1,0 +1,12 @@
+[project]
+name = "cenotakt"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.120,<1", "pydantic>=2.11,<3", "sqlalchemy>=2.0.40,<2.1",
+  "alembic>=1.16,<2", "uvicorn>=0.35,<1", "python-dotenv>=1.1,<2"
+]
+[dependency-groups]
+dev = ["pytest>=8.4,<10", "httpx>=0.28,<1", "ruff>=0.12,<1"]
+[tool.pytest.ini_options]
+pythonpath = ["."]
