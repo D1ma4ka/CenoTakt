@@ -80,3 +80,9 @@ def test_mark(client):
     assert client.post("scan", json={"code": code, "batch_id": 3}).status_code == 422
     assert client.post("scan", json={"code": code, "batch_id": 1}).is_success
     assert client.post("scan", json={"code": code}).json()["batch_id"] == 1
+
+
+def test_root(client):
+    response = client.get("http://testserver/")
+    assert response.status_code == 200
+    assert response.json()["overview"] == "/api/v1/overview"

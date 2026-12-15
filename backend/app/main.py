@@ -81,3 +81,13 @@ async def invalid(request, error):
 @app.exception_handler(ValueError)
 async def bad(request, error):
     return JSONResponse({"detail": str(error)}, 422)
+
+
+@app.get("/", summary="Информация о локальном API")
+def index():
+    return {
+        "name": app.title,
+        "version": app.version,
+        "overview": "/api/v1/overview",
+        "docs": "/docs",
+    }
