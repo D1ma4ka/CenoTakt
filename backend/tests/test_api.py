@@ -77,7 +77,9 @@ def test_engine(client):
     assert len(client.get("overview").json()["scenarios"]) == 3
     assert client.post("reset").status_code == 422
     assert client.post("reset?confirm=RESET_DEMO").is_success
-    assert client.get("overview").json()["products"] == old["products"]
+    assert client.get("overview").json()["pricing_mode"] == "auto"
+    assert client.put("pricing/mode", json={"pricing_mode": "rules"}).is_success
+    assert client.get("overview").json()["products"][:60] == old["products"]
 
 
 def test_mark(client):

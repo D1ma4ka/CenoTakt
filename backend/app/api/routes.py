@@ -214,7 +214,7 @@ def reset(confirm: Literal["RESET_DEMO"], db: DB):
     if db.info["store"] != 1:
         raise HTTPException(403, "Сброс доступен только в демомагазине")
     db.get(Shop, 1).revision += 1
-    seed(db, date.today())
+    seed(db, date.today(), expanded=True)
     return {"ok": True}
 
 

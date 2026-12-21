@@ -1,3 +1,5 @@
+import os
+import re
 from contextlib import asynccontextmanager
 from datetime import date
 
@@ -6,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,7 +16,7 @@ from app.api.auth import router as auth_router
 from app.api.imports import router as import_router
 from app.api.routes import router
 from app.core.database import engine, root
-from app.models.tables import State
+from app.models.tables import History, Log, Movement, Product, Receipt, Saved, State
 from app.services.demo import seed
 
 
@@ -21,7 +24,14 @@ from app.services.demo import seed
 async def startup(app):
     with Session(engine) as db:
         if not db.get(State, 1):
-            seed(db, date.today())
+            if any(
+                db.scalar(select(table.store_id).where(table.store_id == 1).limit(1))
+                for table in (Product, History, Log, Saved, Movement, Receipt)
+            ):
+                raise RuntimeError(
+                    "Есть данные без настроек. Сначала восстановите настройки из копии"
+                )
+            seed(db, date.today(), expanded=True)
 
     yield
 
@@ -61,11 +71,17 @@ async def local(request: Request, call_next):
         if not size.isdecimal() or int(size) > 5 * 1024 * 1024 + 65536:
             return JSONResponse({"detail": "Проверьте размер файла"}, 413)
     origin = request.headers.get("origin")
-    if origin and origin not in {
+    allowed = {
         f"http://{host}:{port}"
         for host in ("localhost", "127.0.0.1")
         for port in (5173, 8000)
-    }:
+    }
+    test_origin = os.getenv("CENOTAKT_UI_URL", "")
+    if os.getenv("CENOTAKT_TEST") == "1" and re.fullmatch(
+        r"http://127[.]0[.]0[.]1:[0-9]{1,5}", test_origin
+    ):
+        allowed.add(test_origin)
+    if origin and origin not in allowed:
         return JSONResponse({"detail": "Недопустимый источник"}, 403)
     if request.headers.get("sec-fetch-site") == "cross-site":
         return JSONResponse({"detail": "Недопустимый источник"}, 403)

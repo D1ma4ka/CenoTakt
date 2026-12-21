@@ -178,6 +178,10 @@ def seed(db, today: date, *, expanded=False):
     from app.services.movements import initialize
 
     initialize(db, today, GROUPS)
+    if expanded:
+        from app.services.assortment import extend
+
+        extend(db, today)
     from app.services.offers import catalog
 
     snapshot(db, today, totals(active(catalog(db, plan, today))))
