@@ -147,7 +147,7 @@ def classify(name):
     return None
 
 
-def normalize(values, number, today):
+def normalize(values, number, today, known):
     def cell(v):
         if isinstance(v, datetime):
             return v.date().isoformat()
@@ -181,6 +181,9 @@ def normalize(values, number, today):
         r["source"] = "document" if r["expires"] else "mark"
         if r["expires"]:
             dates.add(r["expires"])
+        if not dates and (r["gtin"], r["lot"]) in known:
+            dates.add(known[r["gtin"], r["lot"]])
+            r["source"] = "lot"
         if len(dates) != 1:
             raise ValueError("Срок отсутствует или не совпадает")
         r["expires"] = dates.pop()
@@ -203,7 +206,7 @@ def normalize(values, number, today):
     return r
 
 
-def extract(blob, filename, today):
+def extract(blob, filename, today, known=None):
     limit(len(blob) > MAX_BYTES)
     if filename.lower().endswith(".xlsx") and blob.startswith(b"PK\x03\x04"):
         reader = excel_rows
@@ -216,7 +219,7 @@ def extract(blob, filename, today):
     try:
         for i, row in enumerate(reader(blob), 2):
             limit(i > 501 or len(str(row)) > 64000)
-            r = normalize(row, i, today)
+            r = normalize(row, i, today, known or {})
             codes += r["codes_count"]
             limit(codes > 3000)
             result.append(r)

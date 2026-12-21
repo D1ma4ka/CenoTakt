@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.auth import router as auth_router
+from app.api.imports import router as import_router
 from app.api.routes import router
 from app.core.database import engine, root
 from app.models.tables import State
@@ -50,10 +51,15 @@ def docs():
 
 app.include_router(router)
 app.include_router(auth_router)
+app.include_router(import_router)
 
 
 @app.middleware("http")
 async def local(request: Request, call_next):
+    if request.url.path.endswith("/imports/preview"):
+        size = request.headers.get("content-length", "")
+        if not size.isdecimal() or int(size) > 5 * 1024 * 1024 + 65536:
+            return JSONResponse({"detail": "Проверьте размер файла"}, 413)
     origin = request.headers.get("origin")
     if origin and origin not in {
         f"http://{host}:{port}"

@@ -218,3 +218,103 @@ def test_expiry_and_limit(shops):
             "auth/login", json={"login": "missing", "password": secrets.token_urlsafe()}
         )
     assert r.status_code == 429
+
+
+def preview(c, path):
+    r = c.post("imports/preview", files={"file": (path.name, path.read_bytes())})
+    assert r.is_success
+    return r.json()
+
+
+def accept(c, ticket):
+    return c.post("imports/confirm", json={"preview_id": ticket["preview_id"]})
+
+
+def test_delivery(shops, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.receiving.examples import make
+
+    key, _ = shops
+    make(tmp_path, date.today())
+    c = register(key)
+    other = register(key)
+    for bad in ["bad-date.pdf", "bad-count.xlsx"]:
+        failed = preview(c, tmp_path / bad)
+        assert not failed["can_commit"]
+        assert not accept(c, failed).is_success
+    ticket = preview(c, tmp_path / "delivery.xlsx")
+    assert ticket["can_commit"]
+    assert c.get("products").json() == []
+    assert accept(other, ticket).status_code == 404
+    with ThreadPoolExecutor(2) as workers:
+        outcomes = list(workers.map(lambda _: accept(c, ticket).json(), range(2)))
+    assert sorted(x["replayed"] for x in outcomes) == [False, True]
+    assert outcomes[0]["import_id"] == outcomes[1]["import_id"]
+    assert outcomes[0]["created_batches"] == 2 and outcomes[0]["added_units"] == 3
+    for path in ["delivery.pdf", "delivery.xlsx"]:
+        dup = preview(c, tmp_path / path)
+        assert all(r["status"] == "duplicate" for r in dup["rows"])
+        assert accept(c, dup).json()["duplicates"] == 3
+    view = c.get("overview").json()
+    assert view["counts"]["units"] == 3
+    assert view["counts"]["skus"] == 1 and view["counts"]["batches"] == 2
+    p = view["products"][0]
+    assert c.get(f"products/{p['id']}").json() == p
+    public = visitor()
+    slug = c.get("auth/me").json()["store"]["slug"]
+    code = "(01)00000000000017(21)DEMO-A"
+    found = public.post("customer/scan", json={"store": slug, "code": code}).json()
+    assert found["batch_id"] == p["batches"][0]["id"]
+    offers = public.get("customer?store=" + slug).json()["offers"]
+    for row, b in zip(offers, p["batches"], strict=True):
+        assert row["offer"]["base"] == b["base"] == "100.00"
+        for attr in ("price", "saving"):
+            assert row["offer"][attr] == b["offer"][attr] == b["recommendation"][attr]
+    assert other.get("products").json() == []
+    assert not preview(other, tmp_path / "delivery.xlsx")["can_commit"]
+    stale = preview(c, tmp_path / "next.pdf")
+    assert c.put("pricing/mode", json={"pricing_mode": "rules"}).is_success
+    assert accept(c, stale).status_code == 409
+    assert accept(c, preview(c, tmp_path / "next.pdf")).json()["added_units"] == 1
+
+
+def test_receipt_limits(shops, tmp_path):
+    from openpyxl import load_workbook
+
+    from app.models.tables import Receipt
+    from app.receiving.examples import make
+
+    key, engine = shops
+    data = account(key)
+    c = visitor()
+    c.headers["X-CSRF-Token"] = c.post("auth/register", json=data).json()["csrf_token"]
+    make(tmp_path, date.today())
+    path = tmp_path / "delivery.xlsx"
+    book = load_workbook(path)
+    sheet = book.active
+    sheet.append([cell.value for cell in sheet[2]])
+    book.save(path)
+    ticket = preview(c, path)
+    assert ticket["rows"][1]["status"] == "duplicate"
+    other = visitor()
+    other.headers["X-CSRF-Token"] = other.post("auth/login", json=data).json()[
+        "csrf_token"
+    ]
+    assert accept(other, ticket).status_code == 404
+    with Session(engine) as db:
+        db.get(Receipt, ticket["preview_id"]).expires = 0
+        db.commit()
+    assert accept(c, ticket).status_code == 409
+    sheet["B3"] = "WRONG"
+    book.save(path)
+    bad = preview(c, path)
+    assert not bad["can_commit"] and not accept(c, bad).is_success
+    assert c.get("products").json() == []
+    assert (
+        c.post("imports/preview", files={"file": ("a.pdf", b"x" * 5300000)}).status_code
+        == 413
+    )
+    assert (
+        c.post("imports/preview", files={"file": ("a.exe", b"data")}).status_code == 415
+    )
