@@ -33,19 +33,32 @@ def valid(gtin: str) -> str:
 
 
 def parse(code: str) -> Mark:
-    match = re.fullmatch(
-        r"\(01\)([0-9]{14})\(21\)([A-Za-z0-9._-]{1,20})(?:\(17\)([0-9]{6}))?",
-        code.strip(),
+    """GS1 HRI или машинная запись с GS после поля переменной длины."""
+    text = (
+        code.strip(" \t\r\n")
+        .removeprefix("]d2")
+        .removeprefix("\x1d")
+        .removesuffix("\x1d")
     )
-    if not match:
-        raise ValueError(
-            "Ожидается демоформат (01)GTIN(21)серия с необязательным (17)ГГММДД"
+    if text.startswith("(01)"):
+        match = re.fullmatch(
+            r"\(01\)([0-9]{14})(?:\(17\)([0-9]{6}))?\(21\)([!-~]{1,20}?)(?:\(17\)([0-9]{6}))?",
+            text,
         )
-    gtin, serial, date = match.groups()
+    else:
+        match = re.fullmatch(
+            r"01([0-9]{14})(?:17([0-9]{6}))?21([!-~]{1,20})(?:\x1d17([0-9]{6}))?", text
+        )
+    if not match:
+        raise ValueError("Нужны GTIN (01), серия (21) и необязательная дата (17)")
+    gtin, early, serial, late = match.groups()
+    if (early and late) or re.search(r"\([0-9]{2,4}\)", serial):
+        raise ValueError("Неоднозначная серия или повтор даты")
+    stamp = early or late
     try:
         expiry = (
-            datetime.strptime("20" + date, "%Y%m%d").date().isoformat()
-            if date
+            datetime.strptime("20" + stamp, "%Y%m%d").date().isoformat()
+            if stamp
             else None
         )
     except ValueError:
