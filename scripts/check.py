@@ -188,12 +188,19 @@ if __name__ == "__main__":
             os.environ,
             DATABASE_URL="sqlite:///" + folder + "/test.sqlite",
             CENOTAKT_TEST="1",
+            CENOTAKT_EXAMPLES=folder + "/examples",
             CENOTAKT_DEMO_REGISTRATION="1",
             CENOTAKT_DEMO_KEY=secrets.token_hex(18),
             CENOTAKT_TEST_PASSWORD=secrets.token_hex(16) + "X9!",
             CENOTAKT_SECURE_COOKIE="0",
             CENOTAKT_UI_URL=f"http://127.0.0.1:{ui_port}",
             CENOTAKT_API_URL=f"http://127.0.0.1:{api_port}",
+        )
+        subprocess.run(
+            [sys.executable, "-m", "app.receiving.examples", env["CENOTAKT_EXAMPLES"]],
+            env=env,
+            cwd=backend,
+            check=True,
         )
         run(env, "prepare")
         run(env, "verify")

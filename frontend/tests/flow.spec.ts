@@ -324,3 +324,160 @@ test("prepare · неподтверждённая дата и неизвестн
   await expect(page.locator(".payment")).toHaveCount(0);
   await expect(page.locator(".ticket-price")).toHaveCount(0);
 });
+test("prepare · магазины, две поставки, повтор и сканирование на реальном API", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  const files = process.env.CENOTAKT_EXAMPLES!;
+  const publicPage = await browser.newPage({
+    baseURL: process.env.CENOTAKT_UI_URL,
+  });
+  const password = process.env.CENOTAKT_TEST_PASSWORD!;
+  async function register(name: string) {
+    await btn(page, "Зарегистрировать магазин").click();
+    await page.getByLabel("Название магазина").fill(name);
+    await page.getByLabel("Адрес").fill("Демонстрационная, 1");
+    await page.getByLabel("Логин").fill(name);
+    await page.getByLabel("Пароль").fill(password);
+    await page
+      .getByLabel("Ключ приглашения")
+      .fill(process.env.CENOTAKT_DEMO_KEY!);
+    await btn(page, "Создать магазин").click();
+    await expect(page.locator("aside")).toContainText(name);
+    await expect(page.locator(".counts strong")).toHaveText([
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+    ]);
+    return (await (await page.request.get("/api/v1/auth/me")).json()).store
+      .slug as string;
+  }
+  async function overview() {
+    const res = await page.request.get("/api/v1/overview");
+    expect(res.ok()).toBe(true);
+    return res.json();
+  }
+  async function preview(file: string) {
+    const response = page.waitForResponse("**/api/v1/imports/preview");
+    await page
+      .getByLabel("Накладная", { exact: true })
+      .setInputFiles(files + "/" + file);
+    return (await response).json();
+  }
+  async function accept() {
+    const response = page.waitForResponse("**/api/v1/imports/confirm");
+    await btn(page, "Подтвердить приёмку").click();
+    await expect(page.getByRole("status")).toContainText("Приёмка завершена");
+    return (await response).json();
+  }
+  await visit(page, "overview");
+  await btn(page, "Выйти").click();
+  const slug = await register("NorthTest");
+  await page.getByText("Ассортимент", { exact: true }).click();
+  await page.getByText("Приёмка").click();
+  for (const file of ["bad-count.xlsx", "bad-date.pdf"]) {
+    expect((await preview(file)).can_commit).toBe(false);
+    await expect(btn(page, "Подтвердить приёмку")).toBeDisabled();
+  }
+  expect((await preview("delivery.xlsx")).can_commit).toBe(true);
+  expect((await overview()).counts.units).toBe(0);
+  expect(await accept()).toMatchObject({
+    created_skus: 1,
+    created_batches: 2,
+    added_units: 3,
+  });
+  await expect(page.locator("table")).toHaveCount(0);
+  await preview("delivery.pdf");
+  await expect(page.getByText("Дубль · пропуск")).toHaveCount(2);
+  expect(await accept()).toMatchObject({ added_units: 0, duplicates: 3 });
+  expect((await overview()).counts.units).toBe(3);
+  await preview("next.pdf");
+  expect(await accept()).toMatchObject({ added_units: 1, created_batches: 1 });
+  await page.getByText("Обзор", { exact: true }).click();
+  await expect(page.locator(".counts strong").nth(1)).toHaveText("4");
+  await page.getByText("Ассортимент", { exact: true }).click();
+  const link = "/#customer?store=" + slug;
+  for (const mode of ["auto", "rules"]) {
+    if (mode === "rules") {
+      page.once("dialog", (d) => d.accept());
+      await btn(page, "Перейти на правила").click();
+      await expect(btn(page, "Включить автоматический расчёт")).toBeVisible();
+    }
+    const state = await overview();
+    expect(state.pricing_mode).toBe(mode);
+    const batches = state.products[0].batches;
+    expect(batches).toHaveLength(3);
+    expect(batches[0].expires).not.toBe(batches[1].expires);
+    const data = await (
+      await publicPage.request.get("/api/v1/customer?store=" + slug)
+    ).json();
+    expect(Object.keys(data).sort()).toEqual(["example", "offers"]);
+    for (const item of data.offers) {
+      expect(Object.keys(item).sort()).toEqual([
+        "category",
+        "days",
+        "expires",
+        "gtin",
+        "id",
+        "name",
+        "offer",
+        "pack",
+        "reason",
+      ]);
+    }
+    for (const [lot, serial] of [
+      ["A", "DEMO-A"],
+      ["B", "DEMO-C"],
+    ]) {
+      const batch = batches.find((b: { lot: string }) => b.lot === lot);
+      await publicPage.goto(link);
+      await btn(publicPage, "Сканировать товар").click();
+      if (lot === "A")
+        await publicPage
+          .getByLabel("Изображение")
+          .setInputFiles(files + "/sample.png");
+      else {
+        await publicPage
+          .getByLabel("Текст кода")
+          .fill("(01)00000000000017(21)" + serial);
+        await btn(publicPage, "Показать предложение").click();
+      }
+      await expect(publicPage.locator(".ticket")).toContainText(
+        "Партия №" + batch.id,
+      );
+      const active = data.offers.find(
+        (o: { id: number }) => o.id === batch.id,
+      ).offer;
+      expect(active).toMatchObject({
+        base: batch.base,
+        price: batch.offer.price,
+        saving: batch.offer.saving,
+      });
+      const cents = (s: string) => BigInt(s.replace(".", ""));
+      expect(cents(active.base) - cents(active.saving)).toBe(
+        cents(active.price),
+      );
+      const rub = (s: string) => s.replace(".", ",") + " ₽";
+      await expect(publicPage.locator(".ticket-price strong")).toHaveText(
+        rub(active.price),
+      );
+      await expect(publicPage.locator(".payment b")).toHaveText([
+        rub(active.base),
+        rub(active.saving),
+      ]);
+    }
+  }
+  await btn(page, "Выйти").click();
+  const second = await register("SouthTest");
+  expect(second).not.toEqual(slug);
+  expect((await overview()).products).toEqual([]);
+  await expect(page.locator("body")).not.toContainText("NorthTest");
+  const lost = await publicPage.request.post("/api/v1/customer/scan", {
+    data: { store: second, code: "(01)00000000000017(21)DEMO-A" },
+  });
+  expect((await lost.json()).batch_id).toBeNull();
+  await publicPage.close();
+});
