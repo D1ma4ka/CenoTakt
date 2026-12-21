@@ -110,6 +110,10 @@ test("prepare · остатки, предупреждения и интерва�
   await expect(page.locator(".finance .facts b").first()).not.toHaveText(total);
   await visit(page, "catalog");
   await page.getByLabel("Поиск", { exact: true }).fill("Молоко");
+  await expect(
+    page.getByRole("button", { name: /Партии Молоко/ }).first(),
+  ).toBeVisible();
+  await page.getByLabel("Поиск", { exact: true }).fill("02000000000015");
   await page.getByRole("button", { name: /Партии Молоко/ }).click();
   await expect(page.locator(".stock tbody tr")).toHaveCount(3);
   await shot(page, "lots");
@@ -189,6 +193,7 @@ test("prepare · разбор и связь маркировки", async ({ page
 });
 test("verify · удаление и подтверждённый сброс", async ({ page }) => {
   await visit(page, "catalog");
+  await page.getByLabel("Поиск", { exact: true }).fill("Тест сохранения");
   await page.getByText("Тест сохранения").first().click();
   page.once("dialog", (d) => d.accept());
   await btn(page, "Удалить").click();

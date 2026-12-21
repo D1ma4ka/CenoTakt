@@ -238,7 +238,17 @@ export function Catalog({ query }: { query: URLSearchParams }) {
                               <SymbolBox category={p.category} />
                               <span>
                                 {p.name}
-                                <small>{p.category}</small>
+                                <small>
+                                  {[
+                                    p.category,
+                                    p.producer,
+                                    p.pack && !p.name.endsWith(p.pack)
+                                      ? p.pack
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </small>
                               </span>
                             </button>
                           </div>
