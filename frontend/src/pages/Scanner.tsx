@@ -3,9 +3,9 @@ import { Camera, ImageUp, ScanLine } from "lucide-react";
 import { useApp, dateLabel } from "../hooks/useApp";
 import { api } from "../services/api";
 import { Page, ErrorBox, Field } from "../components/ui";
-import type { Product, Scan } from "../types";
+import type { Scan } from "../types";
 
-function Preview() {
+export function Preview() {
   const [pic, setPic] = useState(""),
     [stream, setStream] = useState<MediaStream>(),
     [error, fail] = useState("");
@@ -91,7 +91,7 @@ function Preview() {
     </section>
   );
 }
-export function Scanner({ pick }: { pick?: (p: Product) => void }) {
+export function Scanner() {
   const {
     data: { products },
     reload,
@@ -122,13 +122,13 @@ export function Scanner({ pick }: { pick?: (p: Product) => void }) {
   }
   return (
     <>
-      {!pick && (
+      {
         <Page
           title="Data Matrix"
           description="Демонстрационный разбор маркировки без внешних запросов"
         />
-      )}
-      <div className={pick ? "stack" : "pair"}>
+      }
+      <div className="pair">
         <section className="stack">
           <h2>Ручной ввод</h2>
           <form
@@ -166,34 +166,22 @@ export function Scanner({ pick }: { pick?: (p: Product) => void }) {
               <div>GTIN · {result.mark.gtin}</div>
               <div>Серия · {result.mark.serial}</div>
               <div>Срок в коде · {result.mark.expiry || "Не указан"}</div>
-              {!pick && product && !available.length && (
+              {product && (result.conflict || !available.length) && (
                 <p>Срок в коде не совпадает с партией.</p>
               )}
               {result.batch_id && <b>Связан с партией №{result.batch_id}</b>}
               {product &&
-                (pick ? (
-                  available.some((b) => b.offer) ? (
-                    <button
-                      className="btn"
-                      onClick={() => pick({ ...product, batches: available })}
-                    >
-                      Показать товар
-                    </button>
-                  ) : (
-                    <p>Нет доступных партий</p>
-                  )
-                ) : (
-                  !result.batch_id &&
-                  available.map((b) => (
-                    <button
-                      key={b.id}
-                      className="btn"
-                      onClick={() => check(b.id)}
-                    >
-                      Связать с №{b.id} · до{" "}
-                      {dateLabel(b.expires, "2-digit", true)}
-                    </button>
-                  ))
+                !result.conflict &&
+                !result.batch_id &&
+                available.map((b) => (
+                  <button
+                    key={b.id}
+                    className="btn"
+                    onClick={() => check(b.id)}
+                  >
+                    Связать с №{b.id} · до{" "}
+                    {dateLabel(b.expires, "2-digit", true)}
+                  </button>
                 ))}
             </div>
           )}

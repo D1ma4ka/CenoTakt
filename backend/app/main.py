@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from app.api.routes import router
 from app.core.database import engine, root
 from app.models.tables import State
-from app.services.demo import seed
+from app.services.demo import GROUPS, seed
+from app.services.movements import initialize
 
 
 @asynccontextmanager
@@ -20,6 +21,9 @@ async def startup(app):
     with Session(engine) as db:
         if not db.get(State, 1):
             seed(db, date.today())
+        else:
+            initialize(db, date.today(), GROUPS)
+            db.commit()
     yield
 
 

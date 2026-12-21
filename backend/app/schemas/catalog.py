@@ -28,6 +28,7 @@ class BatchData(Data):
 class ProductData(Data):
     name: Label
     producer: Label
+    pack: str | None = Field(default=None, max_length=40)
     category: Label
     gtin: str
     batches: list[BatchData] = Field(min_length=1, max_length=100)

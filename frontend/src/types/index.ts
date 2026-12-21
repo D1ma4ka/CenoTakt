@@ -9,6 +9,10 @@ export type Lot = {
   cost: Amount;
   quantity: number;
   status: string;
+  percent: Amount | null;
+  sold: number | null;
+  risk: number | null;
+  reasons: string[];
   offer: Quote | null;
   bonus: Amount | null;
 };
@@ -16,6 +20,7 @@ export type Product = {
   id: number;
   name: string;
   producer: string;
+  pack: string | null;
   category: string;
   gtin: string;
   batches: Lot[];
@@ -77,6 +82,8 @@ export type Snapshot = {
 };
 export type Overview = {
   today: string;
+  observation: number;
+  soon: number;
   products: Product[];
   plan: Plan;
   defaults: Plan;
@@ -96,7 +103,40 @@ export type Overview = {
   events: { id: number; message: string; at: string }[];
 };
 export type Scan = {
+  conflict: boolean;
   mark: { gtin: string; serial: string; expiry: string | null };
   product_id: number | null;
   batch_id: number | null;
+};
+export type PublicLot = Pick<Product, "name" | "gtin" | "pack" | "category"> & {
+  id: number;
+  expires: string | null;
+  days: number | null;
+  reason: string | null;
+  offer: {
+    price: Amount;
+    saving: Amount;
+    percent: Amount;
+    base: Amount;
+    bonus: Amount;
+  } | null;
+};
+export type Storefront = { offers: PublicLot[]; example: string | null };
+export type Period = {
+  start: string;
+  end: string;
+  gross: number;
+  net: number;
+  cashback: number;
+  increment: number | null;
+  baseline: number | null;
+  recorded: number | null;
+  difference: number | null;
+  percent: number | null;
+  missing_cost: boolean;
+};
+export type Report = Period & {
+  store_share: number;
+  uplift: number;
+  series: Period[];
 };

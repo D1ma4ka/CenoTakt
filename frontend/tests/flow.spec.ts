@@ -34,7 +34,10 @@ const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 async function shot(page: Page, name: string) {
   if (process.env.SCREENSHOTS)
-    await page.screenshot({ path: "../docs/screenshots/" + name + ".png" });
+    await page.screenshot({
+      path: "../docs/store-screenshots/" + name + ".png",
+      fullPage: name === "overview",
+    });
 }
 test("prepare · разделы, тёмная тема и мобильный экран", async ({ page }) => {
   test.setTimeout(80000);
@@ -75,6 +78,40 @@ test("prepare · разделы, тёмная тема и мобильный э�
   await page.locator(".card").first().click();
   await expect(page.getByText("К оплате").first()).toBeVisible();
   await shot(page, "offer-mobile");
+});
+test("prepare · остатки, предупреждения и интервалы отчёта", async ({
+  page,
+}) => {
+  await visit(page, "overview");
+  await expect(
+    page.getByText("Предложения рассчитываются автоматически"),
+  ).toBeVisible();
+  await expect(page.locator(".urgent tbody tr").first()).toContainText(
+    "Нет продаж",
+  );
+  const total = await page.locator(".finance .facts b").first().innerText();
+  await btn(page, "По месяцам").click();
+  await expect(page.locator(".finance .facts b").first()).toHaveText(total);
+  await page.getByText("Детализация по месяцам").click();
+  const months = await (
+    await page.request.get("/api/v1/store/report?days=90&group=month")
+  ).json();
+  await expect(page.locator(".ledger-grid tbody tr")).toHaveCount(
+    months.series.length,
+  );
+
+  await page.getByLabel("Период отчёта").selectOption("30");
+  await expect(page.locator(".finance .facts b").first()).not.toHaveText(total);
+  await visit(page, "catalog");
+  await page.getByLabel("Поиск", { exact: true }).fill("Молоко");
+  await page.getByRole("button", { name: /Партии Молоко/ }).click();
+  await expect(page.locator(".stock tbody tr")).toHaveCount(3);
+  await shot(page, "lots");
+  await btn(page, "Нет продаж").click();
+  await expect(page.locator(".stock tbody tr")).toHaveCount(2);
+  await page.getByLabel("Поиск", { exact: true }).fill("");
+  await btn(page, "Просрочено").click();
+  await expect(page.locator(".stock tbody")).toContainText("Недоступно");
 });
 test("prepare · создание и изменение", async ({ page }) => {
   await visit(page, "catalog");
@@ -173,4 +210,101 @@ test("prepare · локальная документация API", async ({ page
     page.getByText("/api/v1/simulate", { exact: true }),
   ).toBeVisible();
   expect(external).toEqual([]);
+});
+test("prepare · покупателю только подтверждённая партия", async ({
+  page,
+  request,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await visit(page, "customer");
+  await expect(page.locator("aside")).toHaveCount(0);
+  await btn(page, "Сканировать товар").click();
+  await page.getByLabel("Текст кода").fill("(01)02000000000015(21)UNKNOWN");
+  await btn(page, "Показать предложение").click();
+  await expect(page.getByRole("alert")).toContainText("не связан");
+  await btn(page, "Пример кода").click();
+  await expect(page.locator(".ticket")).toContainText("Партия №1");
+  await expect(page.getByText(/Экономия/)).toBeInViewport();
+  await expect(page.getByText(/Годен до/)).toBeInViewport();
+  await expect(page.getByText(/К оплате на кассе/)).toBeInViewport();
+  await expect(page.locator(".ticket")).not.toContainText("Закупка");
+  await page.getByText("Все товары").click();
+  const code = "(01)02000000000015(21)SECOND";
+  expect(
+    (await request.post("/api/v1/scan", { data: { code, batch_id: 2 } })).ok(),
+  ).toBeTruthy();
+  await btn(page, "Сканировать товар").click();
+  await page.getByLabel("Текст кода").fill(code);
+  await btn(page, "Показать предложение").click();
+  await expect(page.locator(".ticket")).toContainText("Партия №2");
+  expect(requests.some((r) => r.endsWith("/api/v1/overview"))).toBeFalsy();
+  await visit(page, "customer?batch=109");
+  await expect(page.locator(".unavailable")).toContainText("истёк");
+  await expect(page.locator(".ticket-price")).toHaveCount(0);
+});
+test("prepare · общая цена и остаток между вкладками", async ({
+  page,
+  context,
+}) => {
+  const buyer = await context.newPage();
+  await visit(buyer, "customer?batch=1");
+  await visit(page, "catalog?id=1");
+  await btn(page, "Изменить").click();
+  const quantity = page.getByLabel("Остаток, шт.").first();
+  const original = await quantity.inputValue();
+  await quantity.fill("0");
+  await btn(page, "Сохранить").click();
+  await expect(buyer.locator(".unavailable")).toHaveText("Нет в наличии");
+  await expect(buyer.locator(".payment")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/#catalog$/);
+  await visit(page, "catalog?id=1");
+  await btn(page, "Изменить").click();
+  await quantity.fill(original);
+  await page.getByLabel("Базовая цена, ₽").first().fill("200");
+  await btn(page, "Сохранить").click();
+  await expect(buyer.locator(".ticket-price strong")).toHaveText("170,00 ₽");
+  await buyer.close();
+});
+test("prepare · ошибка загрузки и отсутствие истории", async ({ page }) => {
+  await page.route("**/store/report?*", (route) =>
+    route.fulfill({ json: null }),
+  );
+  await visit(page, "overview");
+  await expect(
+    page.getByText("Недостаточно данных за выбранный период"),
+  ).toBeVisible();
+  await page.route("**/api/v1/customer", (route) =>
+    route.fulfill({ contentType: "application/json", body: "invalid" }),
+  );
+  await page.goto("/#customer");
+  await expect(page.getByRole("alert")).toContainText(
+    "Не удалось получить данные",
+  );
+  await expect(page.locator(".buyer-item")).toHaveCount(0);
+});
+test("prepare · неподтверждённая дата и неизвестный срок", async ({ page }) => {
+  await visit(page, "customer");
+  await btn(page, "Сканировать товар").click();
+  await page
+    .getByLabel("Текст кода")
+    .fill("(01)02000000000015(21)SHOW01(17)010101");
+  await btn(page, "Показать предложение").click();
+  await expect(page.getByRole("alert")).toContainText("не совпадает");
+  await expect(page.locator(".ticket-price")).toHaveCount(0);
+  await page.route("**/api/v1/customer", async (route) => {
+    const d = await (await route.fetch()).json();
+    d.offers[0].expires = null;
+    d.offers[0].days = null;
+    await route.fulfill({ json: d });
+  });
+  await page.goto("/#customer?batch=1");
+  await page.reload();
+  await expect(page.locator(".unavailable")).toHaveText(
+    "Срок годности неизвестен",
+  );
+  await expect(page.locator(".payment")).toHaveCount(0);
+  await expect(page.locator(".ticket-price")).toHaveCount(0);
 });

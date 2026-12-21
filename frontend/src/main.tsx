@@ -20,7 +20,10 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/manrope/index.css";
 import "./styles/app.css";
-import { api } from "./services/api";
+import { useRemote } from "./hooks/useRemote";
+import { Store } from "./pages/Store";
+import { Customer } from "./pages/Customer";
+import "./styles/store.css";
 import { Context } from "./hooks/useApp";
 import { Dashboard } from "./pages/Dashboard";
 import { Catalog } from "./pages/Catalog";
@@ -31,7 +34,7 @@ import type { Overview } from "./types";
 
 const pages = [
   ["overview", "Обзор", LayoutDashboard],
-  ["catalog", "Каталог", Package],
+  ["catalog", "Остатки", Package],
   ["analytics", "Аналитика", ChartNoAxesCombined],
   ["pricing", "Конструктор", SlidersHorizontal],
   ["simulator", "Симулятор", FlaskConical],
@@ -41,25 +44,29 @@ const pages = [
   ["settings", "Настройки", Settings],
 ] as const;
 function App() {
-  const [data, setData] = useState<Overview>(),
-    [error, setError] = useState(""),
-    [msg, notify] = useState("");
+  const [customer, select] = useState(
+    location.hash.split("?")[0] === "#customer",
+  );
+  useEffect(() => {
+    const navigate = () => {
+      select(location.hash.split("?")[0] === "#customer");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  return customer ? <Customer /> : <Admin />;
+}
+function Admin() {
+  const { data, error, reload } = useRemote<Overview>("overview", true);
+  const [msg, notify] = useState("");
   const [route, setRoute] = useState(location.hash.slice(1)),
     [menu, setMenu] = useState(false);
   const [dark, setDark] = useState(localStorage.theme === "dark"),
     [precise, setPrecise] = useState(localStorage.precise === "true");
   const search = useRef<HTMLInputElement>(null);
   const [path, id] = route.split("?");
-  async function reload() {
-    try {
-      setData(await api<Overview>("overview"));
-      setError("");
-    } catch {
-      setError("Нет связи с локальным API. Проверьте запуск сервера.");
-    }
-  }
   useEffect(() => {
-    void reload();
     const navigate = () => {
       setRoute(location.hash.slice(1));
       setMenu(false);
@@ -195,7 +202,7 @@ function App() {
           </form>
           <span className="badge demo">
             <i />
-            Демо-режим
+            Демонстрационные данные
           </span>
           <button aria-label="Сменить тему" className="icon" onClick={theme}>
             {dark ? <Sun /> : <Moon />}
@@ -210,8 +217,8 @@ function App() {
               {error} Повторить
             </button>
           )}
-          {path === "catalog" || path === "customer" ? (
-            <Catalog customer={path === "customer"} query={query} />
+          {path === "catalog" ? (
+            <Catalog query={query} />
           ) : path === "pricing" || path === "simulator" ? (
             <Lab simulator={path === "simulator"} />
           ) : path === "matrix" ? (
@@ -220,8 +227,10 @@ function App() {
             <Integrations />
           ) : path === "settings" ? (
             <Preferences />
+          ) : path === "analytics" ? (
+            <Dashboard />
           ) : (
-            <Dashboard analytics={path === "analytics"} />
+            <Store />
           )}
         </main>
       </div>

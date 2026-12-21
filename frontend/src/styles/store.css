@@ -1,0 +1,515 @@
+.stock-card {
+  padding: 18px 21px;
+  font-weight: 650;
+  color: var(--muted);
+  height: 100%;
+}
+.stock-card:hover {
+  border-color: var(--accent);
+}
+.stock-card strong {
+  display: block;
+  color: var(--ink);
+  font-size: 30px;
+  letter-spacing: -0.8px;
+  margin-top: 3px;
+}
+.stock-card .tile {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+}
+.stock-card .tile svg {
+  width: 22px;
+  height: 22px;
+}
+.urgent .pad {
+  padding-block: 17px;
+}
+.urgent h2 svg {
+  color: #e49129;
+}
+.urgent td {
+  padding-block: 10px;
+}
+.urgent td b,
+.stock td b {
+  font-weight: 700;
+}
+.urgent small,
+.stock small {
+  margin-top: 2px;
+}
+.urgent .row .tile {
+  width: 39px;
+  height: 39px;
+}
+.urgent td:first-child a:hover,
+.offer-link b,
+.offer-link small {
+  color: var(--accent);
+}
+.offer-link b {
+  font-size: 15px;
+}
+.offer-link:hover {
+  text-decoration: underline;
+}
+.outlook,
+.highlight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px var(--pad);
+  font-size: 13px;
+}
+.outlook {
+  background: color-mix(in srgb, #ffa220 6%, var(--card));
+}
+.outlook svg {
+  color: #e99428;
+}
+.report-heading {
+  margin-top: 5px;
+}
+.report-heading h2 {
+  font-size: 21px;
+}
+.segments,
+.chips {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.segments {
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.segments button,
+.chips button {
+  font-size: 12px;
+  padding: 7px 11px;
+  font-weight: 650;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.segments button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 5px #14233415;
+}
+.inset,
+.chips {
+  margin: 0 var(--pad);
+}
+.chips button {
+  border: 1px solid var(--border);
+}
+.chips button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--mint);
+  border-color: transparent;
+}
+.no-pad .filters {
+  padding: var(--pad) var(--pad) 0;
+}
+.stock td {
+  padding-block: 10px;
+}
+.stock tr:not(.group-row) td {
+  background: var(--bg);
+}
+.stock tr:not(.group-row) td:first-child {
+  padding-left: calc(var(--pad) + 46px);
+}
+.finance .facts {
+  margin: 23px 0;
+}
+.finance .facts b {
+  font-size: clamp(15px, 1.33vw, 22px);
+}
+.finance .facts > div:first-child b {
+  color: var(--accent);
+}
+.finance .plot {
+  height: 184px;
+}
+.graph-key {
+  justify-content: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 12px 0;
+}
+.graph-key i + i {
+  margin-left: 10px;
+  background: #9a86ef;
+}
+.highlight {
+  color: var(--accent);
+  font-weight: 700;
+  background: var(--mint);
+  padding: 13px;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.highlight small {
+  margin-top: 1px;
+}
+.highlight > b,
+.highlight .badge {
+  margin-left: auto;
+}
+.highlight b {
+  display: block;
+  font-size: 17px;
+}
+.finance p {
+  font-size: 12px;
+  margin-top: 9px;
+}
+.losses h2 + p {
+  margin-top: -11px;
+}
+.losses .between {
+  font-size: 14px;
+  font-weight: 680;
+}
+.losses .between b {
+  font-size: 17px;
+}
+.losses small {
+  margin-top: 1px;
+}
+.losses .highlight b {
+  margin-top: 4px;
+  font-size: 23px;
+}
+.meter {
+  height: 10px;
+  border-radius: 5px;
+  margin: 10px 0;
+  background: var(--bg);
+}
+.meter div {
+  height: 100%;
+  border-radius: inherit;
+}
+.customer {
+  max-width: 570px;
+  margin: auto;
+  padding: 0 18px 32px;
+}
+.customer main {
+  width: 100%;
+  padding: 14px 0;
+  gap: 14px;
+}
+.buyer-brand,
+.buyer-brand a,
+.buyer-item,
+.buyer-search,
+.product-title,
+.shelf,
+.ticket-price span,
+.unavailable {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.buyer-brand {
+  padding: 20px 0 11px;
+  justify-content: space-between;
+}
+.buyer-brand a {
+  font-size: 21px;
+  font-weight: 810;
+  letter-spacing: -0.9px;
+}
+.buyer-brand span {
+  color: var(--accent);
+  background: var(--mint);
+  font-size: 12px;
+  font-weight: 750;
+  border-radius: 20px;
+  padding: 5px 12px;
+}
+.customer h1 {
+  font-size: 25px;
+  line-height: 1.22;
+  letter-spacing: -0.7px;
+}
+.customer .scan-action,
+.buyer-search {
+  border-radius: 14px;
+  min-height: 50px;
+  font-size: 16px;
+}
+.buyer-search {
+  flex-direction: row;
+  background: var(--card);
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.buyer-search input {
+  border: none;
+  flex: 1;
+  padding-inline: 0;
+  font-size: 16px;
+}
+.buyer-item {
+  padding: 15px 12px;
+  gap: 10px;
+}
+.buyer-item > div:nth-last-child(2) {
+  margin-left: auto;
+  text-align: right;
+  color: var(--accent);
+  flex: none;
+  max-width: 41%;
+}
+.buyer-item > div:nth-last-child(2) small {
+  color: inherit;
+}
+.buyer-item > div:nth-last-child(2) b {
+  font-size: 17px;
+}
+.buyer-item > svg {
+  color: var(--muted);
+  width: 15px;
+}
+.buyer-item small {
+  font-size: 11.5px;
+}
+.ticket {
+  overflow: hidden;
+  padding: 0;
+  background: var(--card);
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 32px #073e2b07;
+}
+.product-title {
+  padding: 22px;
+  gap: 14px;
+}
+.product-title .tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+.product-title .tile svg {
+  width: 27px;
+  height: 27px;
+}
+.product-title h1 {
+  font-size: 23px;
+}
+.ticket-price {
+  padding: 26px 22px;
+  background: linear-gradient(125deg, #006e57, #009a73);
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ticket-price strong {
+  display: block;
+  font-size: clamp(36px, 11vw, 56px);
+  letter-spacing: -1.6px;
+  margin: 4px 0 16px;
+}
+.ticket-price span {
+  width: fit-content;
+  background: #e1fff1;
+  color: #00553e;
+  padding: 9px 12px;
+  font-weight: 760;
+  font-size: 15px;
+  border-radius: 11px;
+  gap: 7px;
+}
+.shelf,
+.payment,
+.ticket details {
+  margin: 0 22px;
+  padding: 20px 0;
+  font-size: 15px;
+}
+.shelf {
+  gap: 14px;
+}
+.shelf svg {
+  color: var(--accent);
+  width: 25px;
+  height: 25px;
+}
+.shelf b,
+.payment b {
+  font-size: 17px;
+}
+.shelf p {
+  font-size: 15px;
+  color: var(--accent);
+  font-weight: 660;
+  margin: 1px 0 0;
+}
+.payment,
+.ticket details {
+  border-top: 1px dashed var(--border);
+}
+.payment .between + .between {
+  margin-top: 15px;
+}
+.ticket summary {
+  font-weight: 660;
+  cursor: pointer;
+}
+.disclaimer {
+  text-align: center;
+  font-size: 12px;
+  margin: 0;
+}
+.unavailable {
+  background: color-mix(in srgb, #ed6f51 12%, var(--card));
+  padding: 22px;
+  font-size: 19px;
+  font-weight: 740;
+}
+@media (max-width: 680px) {
+  header .badge.demo {
+    max-width: 125px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .stock-card {
+    padding: 12px;
+    font-size: 12px;
+  }
+  .stock-card strong {
+    font-size: 24px;
+  }
+  .stock-card .tile {
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+  }
+  .stock-card .tile svg {
+    width: 17px;
+    height: 17px;
+  }
+  .stock-card small {
+    font-size: 11px;
+  }
+  .urgent .scroll table,
+  .urgent tbody,
+  .urgent td {
+    display: block;
+  }
+  .urgent thead {
+    display: none;
+  }
+  .urgent tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 9px;
+    padding: 13px var(--pad);
+    border-top: 1px solid var(--border);
+  }
+  .urgent td,
+  .urgent td:first-child,
+  .urgent td:last-child {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .urgent td:nth-child(3) {
+    text-align: right;
+  }
+  .urgent td:nth-child(4) {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .urgent td:nth-child(2) {
+    text-align: right;
+  }
+  .urgent td:nth-child(5) {
+    grid-column: 1/-1;
+  }
+  .urgent td .offer-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .urgent td .offer-link b::before {
+    content: "После кэшбэка · ";
+    font-size: 11px;
+  }
+  .urgent .badge {
+    white-space: normal;
+  }
+  .urgent .pad {
+    gap: 5px;
+  }
+  .urgent h2 {
+    gap: 5px;
+  }
+  .finance .facts {
+    gap: 12px;
+  }
+  .report-heading h2 {
+    font-size: 18px;
+  }
+  .report-heading p {
+    font-size: 11px;
+  }
+  .chips {
+    gap: 5px;
+  }
+}
+@media (max-width: 390px) {
+  .buyer-item {
+    gap: 7px;
+    padding: 14px 10px;
+  }
+  .buyer-item > svg {
+    display: none;
+  }
+  .ticket-price span {
+    font-size: 13px;
+  }
+  .customer {
+    padding-inline: 13px;
+  }
+  .shelf,
+  .payment,
+  .ticket details {
+    margin: 0 17px;
+  }
+  .ticket-price,
+  .product-title {
+    padding: 20px 17px;
+  }
+  .payment {
+    font-size: 14px;
+  }
+}
+.ledger-grid {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  min-width: 0;
+}
+.ledger-grid summary {
+  cursor: pointer;
+  padding: 18px var(--pad);
+  font-weight: 700;
+  color: var(--accent);
+}
+.ledger-grid p {
+  margin: 0;
+}

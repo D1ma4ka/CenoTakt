@@ -15,5 +15,14 @@ export async function api<T>(
       (await response.json().catch(() => ({}))).detail ||
         "Сервер недоступен. Проверьте запуск API.",
     );
+  const linking =
+    path === "scan" &&
+    Boolean((body as { batch_id?: number } | undefined)?.batch_id);
+  if (
+    method !== "GET" &&
+    (linking || (path !== "scan" && path !== "simulate"))
+  ) {
+    localStorage.setItem("cenotakt-update", String(Date.now()));
+  }
   return response.json();
 }

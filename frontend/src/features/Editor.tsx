@@ -83,6 +83,14 @@ export function Editor({
             name="category"
             defaultValue={product?.category}
           />
+          <Field
+            label="Объём или вес"
+            name="pack"
+            placeholder="Например, 250 г"
+            maxLength={40}
+            required={false}
+            defaultValue={product?.pack ?? ""}
+          />
           <datalist id="groups">
             {[...new Set(data.products.map((p) => p.category))].map((c) => (
               <option key={c}>{c}</option>

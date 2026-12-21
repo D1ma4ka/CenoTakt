@@ -4,7 +4,7 @@ from random import Random
 
 from sqlalchemy import delete, select
 
-from app.models.tables import Batch, History, Link, Log, Product, Saved, State
+from app.models.tables import Batch, History, Link, Log, Movement, Product, Saved, State
 from app.modules.analytics.metrics import active, totals
 from app.modules.datamatrix.parser import check_digit
 from app.modules.pricing.engine import Experiment, Plan, Rule, quote
@@ -76,7 +76,7 @@ def history(db):
 def seed(db, today: date):
     rng = Random(1701)
     plan = Plan()
-    for table in (Link, Batch, Product, Log, State, History, Saved):
+    for table in (Movement, Link, Batch, Product, Log, State, History, Saved):
         db.execute(delete(table))
     db.add(State(id=1, plan=plan.model_dump(mode="json")))
     for i in range(60):
@@ -148,4 +148,7 @@ def seed(db, today: date):
         ]
     ):
         db.add(Log(message=message, at=datetime.now() - timedelta(seconds=3 - i)))
+    from app.services.movements import initialize
+
+    initialize(db, today, GROUPS)
     db.commit()

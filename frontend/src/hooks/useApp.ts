@@ -14,11 +14,15 @@ export function useApp() {
 }
 export function useRub() {
   const { precise } = useApp();
-  return (value: string | number, full = precise) =>
+  return (value: string | number, full = precise) => rubles(value, full);
+}
+export function rubles(value: string | number, full = true) {
+  return (
     Number(value).toLocaleString("ru-RU", {
       minimumFractionDigits: full ? 2 : 0,
       maximumFractionDigits: full ? 2 : 0,
-    }) + " ₽";
+    }) + " ₽"
+  );
 }
 export function dateLabel(
   iso: string,

@@ -11,6 +11,7 @@ class Product(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
     producer: Mapped[str]
+    pack: Mapped[str | None]
     category: Mapped[str]
     gtin: Mapped[str] = mapped_column(unique=True)
     batches: Mapped[list["Batch"]] = relationship(
@@ -48,6 +49,7 @@ class State(Base):
     __tablename__ = "settings"
     id: Mapped[int] = mapped_column(primary_key=True)
     plan: Mapped[dict] = mapped_column(JSON)
+    ledger_ready: Mapped[bool | None]
 
 
 class Saved(Base):
@@ -66,3 +68,22 @@ class History(Base):
     expiring: Mapped[int]
     savings: Mapped[int]
     avoided: Mapped[int]
+
+
+class Movement(Base):
+    """Положительное количество. Знак определяет тип операции."""
+
+    __tablename__ = "movements"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(index=True)
+    kind: Mapped[str]
+    batch_id: Mapped[int | None] = mapped_column(
+        ForeignKey("batches.id", ondelete="SET NULL"), index=True
+    )
+    lot: Mapped[str]
+    gtin: Mapped[str]
+    quantity: Mapped[int]
+    base: Mapped[int]
+    cashback: Mapped[int]
+    cost: Mapped[int | None]
+    terms: Mapped[dict] = mapped_column(JSON)

@@ -22,6 +22,7 @@ def render(product, plan, today: date):
                 "base": base,
                 "status": status(days, b.quantity),
                 "offer": result,
+                "percent": money(result.saving * 100 / base) if result else None,
                 "bonus": money(base * D(".02")) if result else None,
             }
         )
@@ -29,6 +30,7 @@ def render(product, plan, today: date):
         "id": product.id,
         "name": product.name,
         "producer": product.producer,
+        "pack": product.pack,
         "category": product.category,
         "gtin": product.gtin,
         "batches": batches,

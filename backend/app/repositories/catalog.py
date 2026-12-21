@@ -21,6 +21,8 @@ def update(db, p: Product, data: ProductData):
     ):
         raise ValueError("GTIN уже связан с маркировкой")
     for key, value in data.model_dump(exclude={"batches"}).items():
+        if key == "pack" and key not in data.model_fields_set:
+            continue
         setattr(p, key, value)
     existing = {b.id: b for b in p.batches}
     new = []

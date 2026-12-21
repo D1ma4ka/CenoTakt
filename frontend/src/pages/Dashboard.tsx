@@ -5,7 +5,6 @@ import {
   Clock3,
   Wallet,
   TrendingDown,
-  ArrowRight,
   Layers,
   Settings2,
   ChartSpline,
@@ -13,7 +12,7 @@ import {
   Activity,
 } from "lucide-react";
 import { useApp, useRub, dateLabel } from "../hooks/useApp";
-import { Page, SymbolBox } from "../components/ui";
+import { Page } from "../components/ui";
 import { Lines, Bars, Spark } from "../components/Charts";
 const segments = [
   ["Более 7 дней", "#08ad84"],
@@ -80,16 +79,13 @@ function Expiry() {
     </section>
   );
 }
-export function Dashboard({ analytics }: { analytics: boolean }) {
+export function Dashboard() {
   const {
       data: { metrics: m, products, events, history, today },
     } = useApp(),
     rub = useRub();
   const [period, setPeriod] = useState(14);
   const lots = products.flatMap((p) => p.batches.map((b) => ({ p, b })));
-  const near = lots
-    .filter(({ b }) => b.offer && b.days <= 3)
-    .sort((a, b) => a.b.days - b.b.days);
   const cards = [
     {
       label: "Товары",
@@ -131,12 +127,8 @@ export function Dashboard({ analytics }: { analytics: boolean }) {
   return (
     <>
       <Page
-        title={analytics ? "Аналитика" : "Обзор"}
-        description={
-          analytics
-            ? "Сравнение сценариев на синтетических данных"
-            : "Сводка по товарам и ценам"
-        }
+        title="Аналитика"
+        description="Оценки по текущим остаткам и история цен"
       >
         <div className="date">
           <CalendarDays />
@@ -189,138 +181,83 @@ export function Dashboard({ analytics }: { analytics: boolean }) {
         </section>
         <Expiry />
       </div>
-      {analytics ? (
-        <>
-          <div className="pair">
-            <section>
-              <h2>Распределение скидок</h2>
-              <p>Доступные партии по размеру кэшбэка</p>
-              <Bars
-                unit="партий"
-                rows={[
-                  "Без скидки",
-                  "До 10%",
-                  "10–20%",
-                  "20–30%",
-                  "Свыше 30%",
-                ].map((name, i) => ({ name, value: m.discounts[i] }))}
-              />
-            </section>
-            <section>
-              <h2>Сравнение моделей</h2>
-              <p>Оценка кэшбэка за весь остаток с исходными параметрами</p>
-              <Bars unit="₽" rows={m.models} />
-            </section>
-          </div>
+
+      <>
+        <div className="pair">
           <section>
-            <h2>Базовый и экспериментальный сценарии</h2>
-            <div className="facts">
-              <div>
-                Базовая стоимость<b>{rub(m.stock, true)}</b>
-              </div>
-              <div>
-                После кэшбэка<b>{rub(m.net, true)}</b>
-              </div>
-              <div>
-                С динамической ценой
-                <b>
-                  {m.dynamic} из {products.length}
-                </b>
-              </div>
-            </div>
-            <p>
-              Остатки и средние цены взяты из демокаталога. История до запуска
-              синтетическая. Экономия предполагает продажу всего остатка.
-              Снижение потерь отдельно оценивается по закупочной цене при
-              дополнительной продаже 20% уценённых остатков со сроком до трёх
-              дней. Фактических продаж нет.
-            </p>
-          </section>
-        </>
-      ) : (
-        <div className="split">
-          <section className="no-pad">
-            <div className="between pad">
-              <h2>Требуют внимания</h2>
-              <a className="link" href="#catalog?status=Истекает">
-                Все партии <ArrowRight />
-              </a>
-            </div>
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Товар</th>
-                    <th>Остаток</th>
-                    <th>Цена</th>
-                    <th>До окончания</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {near.slice(0, 5).map(({ p, b }) => (
-                    <tr key={b.id}>
-                      <td>
-                        <a className="row" href={"#catalog?id=" + p.id}>
-                          <SymbolBox category={p.category} />
-                          {p.name}
-                        </a>
-                      </td>
-                      <td>{b.quantity} шт.</td>
-                      <td>{rub(b.offer!.price, true)}</td>
-                      <td>
-                        <span
-                          className={"badge " + (b.days < 2 ? "red" : "orange")}
-                        >
-                          {b.days === 0
-                            ? "Сегодня"
-                            : b.days === 1
-                              ? "1 день"
-                              : b.days + " дня"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!near.length && (
-              <p className="pad">Нет партий с близким сроком.</p>
-            )}
-            <a className="link pad" href="#catalog?status=Динамическая">
-              С динамической ценой · {m.dynamic} <ArrowRight />
-            </a>
+            <h2>Распределение скидок</h2>
+            <p>Доступные партии по размеру кэшбэка</p>
+            <Bars
+              unit="партий"
+              rows={[
+                "Без скидки",
+                "До 10%",
+                "10–20%",
+                "20–30%",
+                "Свыше 30%",
+              ].map((name, i) => ({ name, value: m.discounts[i] }))}
+            />
           </section>
           <section>
-            <h2>Последние действия</h2>
-            <div className="feed">
-              {events.slice(0, 5).map(({ id, message, at }) => {
-                const Icon = message.includes("цен")
-                  ? ChartSpline
-                  : message.includes("модель")
-                    ? Settings2
-                    : message.includes("сценарии")
-                      ? Layers
-                      : message.includes("каталог")
-                        ? Check
-                        : Activity;
-                return (
-                  <div className="row" key={id}>
-                    <span className="tile green">
-                      <Icon />
-                    </span>
-                    <div>
-                      {message}
-                      <small>
-                        {dateLabel(at.slice(0, 10))}, {at.slice(11, 16)}
-                      </small>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <h2>Сравнение моделей</h2>
+            <p>Оценка кэшбэка за весь остаток с исходными параметрами</p>
+            <Bars unit="₽" rows={m.models} />
           </section>
         </div>
-      )}
+        <section>
+          <h2>Базовый и экспериментальный сценарии</h2>
+          <div className="facts">
+            <div>
+              Базовая стоимость<b>{rub(m.stock, true)}</b>
+            </div>
+            <div>
+              После кэшбэка<b>{rub(m.net, true)}</b>
+            </div>
+            <div>
+              С динамической ценой
+              <b>
+                {m.dynamic} из {products.length}
+              </b>
+            </div>
+          </div>
+          <p>
+            Остатки и средние цены взяты из демокаталога. История до запуска
+            синтетическая. Экономия предполагает продажу всего остатка. Снижение
+            потерь отдельно оценивается по закупочной цене при дополнительной
+            продаже 20% уценённых остатков со сроком до трёх дней. Выручка по
+            операциям показана в обзоре.
+          </p>
+        </section>
+      </>
+      <section>
+        <h2>Последние действия</h2>
+        <div className="feed">
+          {events.slice(0, 5).map(({ id, message, at }) => {
+            const Icon = message.includes("цен")
+              ? ChartSpline
+              : message.includes("модель")
+                ? Settings2
+                : message.includes("сценарии")
+                  ? Layers
+                  : message.includes("каталог")
+                    ? Check
+                    : Activity;
+            return (
+              <div className="row" key={id}>
+                <span className="tile green">
+                  <Icon />
+                </span>
+                <div>
+                  {message}
+                  <small>
+                    {dateLabel(at.slice(0, 10))}, {at.slice(11, 16)}
+                  </small>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </>
   );
 }

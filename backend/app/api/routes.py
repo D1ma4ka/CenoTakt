@@ -7,9 +7,11 @@ from sqlalchemy.orm import Session
 
 from app.core.database import database
 from app.models.tables import Link, Log, Product, Saved, State
+from app.modules.analytics.ledger import report
 from app.modules.analytics.metrics import active, metrics, totals
 from app.modules.datamatrix.parser import parse
 from app.modules.integrations.adapters import statuses
+from app.modules.inventory.status import OBSERVATION_DAYS, SOON_DAYS, annotate
 from app.modules.pricing.engine import Experiment, Plan, metadata, simulate
 from app.modules.products.catalog import render
 from app.repositories.catalog import current, products, update
@@ -41,13 +43,15 @@ def commit(db, message):
 @router.get("/overview")
 def overview(db: DB):
     plan = current(db)
-    items = catalog(db, plan)
+    items = annotate(db, catalog(db, plan), date.today())
     stats = metrics(items)
     series = [h for h in history(db) if h["day"] < date.today()]
     series.append(dict(day=date.today(), **totals(active(items))))
     return {
         "today": date.today(),
         "products": items,
+        "observation": OBSERVATION_DAYS,
+        "soon": SOON_DAYS,
         "plan": plan,
         "defaults": Plan(),
         "models": metadata(),
@@ -61,7 +65,7 @@ def overview(db: DB):
 
 @router.get("/products")
 def listing(db: DB):
-    return catalog(db, current(db))
+    return annotate(db, catalog(db, current(db)), date.today())
 
 
 @router.get("/products/{key}")
@@ -127,10 +131,20 @@ def scan(data: Scan, db: DB):
             link = Link(code=key, batch_id=b.id)
             db.add(link)
             commit(db, f"Код связан с партией №{b.id}")
+    linked = (
+        next((b for b in p.batches if b.id == link.batch_id), None)
+        if link and p
+        else None
+    )
+    conflict = bool(
+        link
+        and (not linked or (mark.expiry and mark.expiry != linked.expires.isoformat()))
+    )
     return {
+        "conflict": conflict,
         "mark": mark,
         "product_id": p.id if p else None,
-        "batch_id": link.batch_id if link else None,
+        "batch_id": link.batch_id if link and not conflict else None,
     }
 
 
@@ -138,3 +152,49 @@ def scan(data: Scan, db: DB):
 def reset(confirm: Literal["RESET_DEMO"], db: DB):
     seed(db, date.today())
     return {"ok": True}
+
+
+@router.get("/store/report")
+def store_report(db: DB, days: int = 90, group: Literal["week", "month"] = "week"):
+    if days not in {30, 90, 180}:
+        raise ValueError("Выберите 30, 90 или 180 дней")
+    return report(db, days, group, date.today())
+
+
+@router.get("/customer")
+def storefront(db: DB):
+    items = catalog(db, current(db))
+    offers = []
+    for p in items:
+        for b in p["batches"]:
+            q = b["offer"]
+            offers.append(
+                {
+                    "name": p["name"],
+                    "pack": p["pack"],
+                    "category": p["category"],
+                    "gtin": p["gtin"],
+                    "id": b["id"],
+                    "expires": b["expires"],
+                    "days": b["days"],
+                    "offer": {
+                        "price": q.price,
+                        "saving": q.saving,
+                        "base": b["base"],
+                        "percent": b["percent"],
+                        "bonus": b["bonus"],
+                    }
+                    if q
+                    else None,
+                    "reason": None
+                    if q
+                    else ("Срок годности истёк" if b["days"] < 0 else "Нет в наличии"),
+                }
+            )
+    example = db.scalar(
+        select(Link).where(Link.code.like("%:SHOW01")).order_by(Link.batch_id)
+    )
+    return {
+        "offers": offers,
+        "example": f"(01){example.code.split(':')[0]}(21)SHOW01" if example else None,
+    }
