@@ -420,3 +420,52 @@ test("Синтетический видеопоток декодируется �
   await expect(page.locator(".ticket-price strong")).toHaveText("65,00 ₽");
   await expect(page.locator("body")).toHaveAttribute("data-stopped", "yes");
 });
+test("Ошибка регистрации очищает пароль и приглашение, ответы 403 и 429 видны", async ({
+  page,
+}) => {
+  await cabinet(page, false);
+  let status = 403;
+  await page.route("**/auth/register", (route) =>
+    route.fulfill({ status, json: { detail: "Попробуйте ещё раз" } }),
+  );
+  await page.goto("/#overview");
+  await btn(page, "Зарегистрировать магазин").click();
+  for (const field of await page.locator("form input").all())
+    await field.fill(randomUUID());
+  await btn(page, "Создать магазин").click();
+  await expect(page.getByRole("alert")).toContainText("Доступ запрещён");
+  for (const field of await page.locator('input[type="password"]').all()) {
+    await expect(field).toHaveValue("");
+    await field.fill(randomUUID());
+  }
+  status = 429;
+  await btn(page, "Создать магазин").click();
+  await expect(page.getByRole("alert")).toContainText("Слишком много запросов");
+  await expect(page.locator("aside")).toHaveCount(0);
+});
+test("Устаревший просмотр требует новой проверки", async ({ page }) => {
+  await cabinet(page);
+  await page.route("**/imports/preview", (r) =>
+    r.fulfill({
+      json: {
+        preview_id: "old",
+        can_commit: true,
+        rows: [{ row: 2, status: "ok", issues: [] }],
+      },
+    }),
+  );
+  await page.route("**/imports/confirm", (r) =>
+    r.fulfill({ status: 409, json: { detail: "Нужен новый предпросмотр" } }),
+  );
+  await page.goto("/#receiving");
+  await page
+    .getByLabel("Накладная", { exact: true })
+    .setInputFiles({
+      name: "old.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("synthetic"),
+    });
+  await btn(page, "Подтвердить приёмку").click();
+  await expect(page.getByRole("alert")).toContainText("Загрузите файл заново");
+  await expect(btn(page, "Подтвердить приёмку")).toHaveCount(0);
+});

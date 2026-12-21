@@ -54,8 +54,8 @@ export function Receiving() {
           preview_id: preview!.preview_id,
         });
         set(undefined);
-        done(receipt);
         await reload();
+        done(receipt);
       }
     } catch (e) {
       if (
