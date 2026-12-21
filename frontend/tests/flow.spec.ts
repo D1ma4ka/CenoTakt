@@ -4,13 +4,19 @@ test.skip(
   process.env.CENOTAKT_TEST !== "1",
   "Только через scripts/check.py на изолированной базе",
 );
+const apiUrl = process.env.CENOTAKT_API_URL!;
 test.use({
-  baseURL: "http://localhost:5173",
-  channel: "chrome",
+  baseURL: process.env.CENOTAKT_UI_URL,
+  ...(process.env.CHROMIUM_PATH
+    ? { launchOptions: { executablePath: process.env.CHROMIUM_PATH } }
+    : { channel: "chrome" }),
   viewport: { width: 1440, height: 960 },
 });
 const issues: string[] = [];
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
+  await page
+    .context()
+    .addCookies(JSON.parse(process.env.CENOTAKT_TEST_COOKIES!));
   issues.length = 0;
   page.on("pageerror", (e) => issues.push(e.message));
   page.on("console", (m) => {
@@ -140,8 +146,8 @@ test("prepare · создание и изменение", async ({ page }) => {
   await page.getByLabel("Поиск", { exact: true }).fill("Тест сохранения");
   await expect(page.getByText("Тест сохранения")).toBeVisible();
 });
-test("prepare · симуляция, CSV и правила", async ({ page, request }) => {
-  const before = await (await request.get("/api/v1/products")).json();
+test("prepare · симуляция, CSV и правила", async ({ page }) => {
+  const before = await (await page.request.get("/api/v1/products")).json();
   await visit(page, "simulator");
   await page.getByLabel("Начальная цена, ₽").fill("200");
   await page.getByLabel("Осталось дней").fill("5");
@@ -161,7 +167,13 @@ test("prepare · симуляция, CSV и правила", async ({ page, requ
   await page.getByLabel("Название сценария").fill("Проверка CSV");
   await btn(page, "Сохранить").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(await (await request.get("/api/v1/products")).json()).toEqual(before);
+  expect(await (await page.request.get("/api/v1/products")).json()).toEqual(
+    before,
+  );
+  await visit(page, "catalog");
+  page.once("dialog", (d) => d.accept());
+  await btn(page, "Перейти на правила").click();
+  await expect(btn(page, "Включить автоматический расчёт")).toBeVisible();
   await visit(page, "pricing");
   await page.getByLabel("Модель 1").selectOption("percent");
   page.once("dialog", (d) => d.accept());
@@ -175,7 +187,7 @@ test("prepare · разбор и связь маркировки", async ({ page
   await page.getByText(/Связать с №1 ·/).click();
   await expect(page.getByText("Связан с партией №1")).toBeVisible();
 });
-test("verify · удаление и подтверждённый сброс", async ({ page, request }) => {
+test("verify · удаление и подтверждённый сброс", async ({ page }) => {
   await visit(page, "catalog");
   await page.getByText("Тест сохранения").first().click();
   page.once("dialog", (d) => d.accept());
@@ -185,7 +197,7 @@ test("verify · удаление и подтверждённый сброс", as
   page.once("dialog", (d) => d.dismiss());
   await btn(page, "Сбросить демобазу").click();
   expect(
-    (await (await request.get("/api/v1/overview")).json()).scenarios,
+    (await (await page.request.get("/api/v1/overview")).json()).scenarios,
   ).toHaveLength(3);
   page.once("dialog", (d) => d.accept());
   await btn(page, "Сбросить демобазу").click();
@@ -193,28 +205,25 @@ test("verify · удаление и подтверждённый сброс", as
     page.getByText("Демонстрационные данные восстановлены"),
   ).toBeVisible();
   expect(
-    (await (await request.get("/api/v1/overview")).json()).scenarios,
+    (await (await page.request.get("/api/v1/overview")).json()).scenarios,
   ).toHaveLength(2);
 });
 test("prepare · локальная документация API", async ({ page }) => {
   const external: string[] = [];
   page.on("request", (request) => {
     if (
-      !request.url().startsWith("http://localhost:8000/") &&
+      !request.url().startsWith(apiUrl + "/") &&
       !request.url().startsWith("data:")
     )
       external.push(request.url());
   });
-  await page.goto("http://localhost:8000/docs");
+  await page.goto(apiUrl + "/docs");
   await expect(
     page.getByText("/api/v1/simulate", { exact: true }),
   ).toBeVisible();
   expect(external).toEqual([]);
 });
-test("prepare · покупателю только подтверждённая партия", async ({
-  page,
-  request,
-}) => {
+test("prepare · покупателю только подтверждённая партия", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
   await page.setViewportSize({ width: 390, height: 844 });
@@ -223,7 +232,9 @@ test("prepare · покупателю только подтверждённая 
   await btn(page, "Сканировать товар").click();
   await page.getByLabel("Текст кода").fill("(01)02000000000015(21)UNKNOWN");
   await btn(page, "Показать предложение").click();
-  await expect(page.getByRole("alert")).toContainText("не связан");
+  await expect(page.getByRole("alert")).toContainText(
+    /не связан|Связь с партией не найдена/,
+  );
   await btn(page, "Пример кода").click();
   await expect(page.locator(".ticket")).toContainText("Партия №1");
   await expect(page.getByText(/Экономия/)).toBeInViewport();
@@ -233,7 +244,12 @@ test("prepare · покупателю только подтверждённая 
   await page.getByText("Все товары").click();
   const code = "(01)02000000000015(21)SECOND";
   expect(
-    (await request.post("/api/v1/scan", { data: { code, batch_id: 2 } })).ok(),
+    (
+      await page.request.post("/api/v1/scan", {
+        headers: { "X-CSRF-Token": process.env.CENOTAKT_TEST_CSRF! },
+        data: { code, batch_id: 2 },
+      })
+    ).ok(),
   ).toBeTruthy();
   await btn(page, "Сканировать товар").click();
   await page.getByLabel("Текст кода").fill(code);

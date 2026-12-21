@@ -118,6 +118,8 @@ export function Access({
             label="Пароль"
             type="password"
             name="password"
+            minLength={register ? 8 : 1}
+            placeholder={register ? "От 8 символов" : undefined}
             autoComplete="off"
           />
           {register && (

@@ -52,7 +52,8 @@ export function Integrations() {
   );
 }
 export function Preferences() {
-  const { theme, dark, precision, precise, reload, notify, data } = useApp();
+  const { theme, dark, precision, precise, reload, notify, data, storefront } =
+    useApp();
   const [error, fail] = useState("");
   async function reset() {
     if (
@@ -88,18 +89,20 @@ export function Preferences() {
             Настроить модели цен <ArrowRight />
           </a>
         </section>
-        <section className="stack">
-          <h2>Демонстрационные данные</h2>
-          <p>
-            Сейчас товаров в базе · {data.products.length}. Сброс восстановит 60
-            товаров, 120 партий и исходные настройки моделей. Изменения каталога
-            и сценарии будут удалены.
-          </p>
-          <button className="btn danger" onClick={reset}>
-            Сбросить демобазу
-          </button>
-          <ErrorBox message={error} />
-        </section>
+        {storefront === "#customer?store=demo" && (
+          <section className="stack">
+            <h2>Демонстрационные данные</h2>
+            <p>
+              Сейчас товаров в базе · {data.products.length}. Сброс восстановит
+              60 товаров, 120 партий и исходные настройки моделей. Изменения
+              каталога и сценарии будут удалены.
+            </p>
+            <button className="btn danger" onClick={reset}>
+              Сбросить демобазу
+            </button>
+            <ErrorBox message={error} />
+          </section>
+        )}
       </div>
     </>
   );
