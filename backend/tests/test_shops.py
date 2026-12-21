@@ -1,0 +1,220 @@
+import os
+import secrets
+import sqlite3
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session
+
+from app.api.auth import attempts
+from app.core.database import Base, database
+from app.main import app
+from app.models.tables import Shop, State
+from app.modules.pricing.engine import Plan
+
+
+@pytest.fixture()
+def shops(tmp_path, monkeypatch):
+    attempts.clear()
+    key = secrets.token_urlsafe()
+    monkeypatch.setenv("CENOTAKT_DEMO_REGISTRATION", "1")
+    monkeypatch.setenv("CENOTAKT_DEMO_KEY", key)
+    engine = create_engine(f"sqlite:///{tmp_path / 'shops.sqlite'}")
+
+    @event.listens_for(engine, "connect")
+    def fk(conn, _):
+        conn.execute("PRAGMA foreign_keys=ON")
+
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add(Shop(id=1, slug="demo", name="Демо", address="Пример"))
+        db.add(State(id=1, plan=Plan().model_dump(mode="json")))
+        db.commit()
+
+    def override():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[database] = override
+    yield key, engine
+    app.dependency_overrides.clear()
+    engine.dispose()
+    attempts.clear()
+
+
+def visitor():
+    return TestClient(app, base_url="http://testserver/api/v1/")
+
+
+def account(key):
+    return {
+        "store_name": "Пример",
+        "address": "Тест",
+        "login": secrets.token_hex(8),
+        "password": secrets.token_urlsafe(),
+        "registration_key": key,
+    }
+
+
+def register(key):
+    c = visitor()
+    r = c.post("auth/register", json=account(key))
+    assert r.status_code == 201
+    c.headers["X-CSRF-Token"] = r.json()["csrf_token"]
+    return c
+
+
+def test_access(shops, monkeypatch):
+    key, _ = shops
+    data = account(key)
+    c = visitor()
+    for path in ["overview", "products", "products/1", "auth/me", "store/report"]:
+        assert c.get(path).status_code == 401
+    for path in ["scan", "simulate", "scenarios", "reset", "auth/logout"]:
+        assert c.post(path, json={}).status_code == 401
+    with monkeypatch.context() as m:
+        m.setenv("CENOTAKT_DEMO_REGISTRATION", "0")
+        assert c.post("auth/register", json=data).status_code == 403
+    for change in (
+        {"registration_key": ""},
+        {"password": ""},
+        {"registration_key": "x"},
+    ):
+        r = c.post("auth/register", json=data | change)
+        assert r.status_code in {403, 422}
+        assert key not in r.text and data["password"] not in r.text
+    r = c.post("auth/register", json=data)
+    assert r.status_code == 201 and "HttpOnly" in r.headers["set-cookie"]
+    assert c.post("auth/register", json=data).status_code == 409
+    assert c.get("auth/me").json() == r.json()
+    assert c.post("auth/logout").status_code == 403
+    c.headers["X-CSRF-Token"] = r.json()["csrf_token"]
+    assert (
+        c.post(
+            "auth/logout", headers={"Origin": "https://external.invalid"}
+        ).status_code
+        == 403
+    )
+    assert c.post("reset?confirm=RESET_DEMO").status_code == 403
+    assert c.post("auth/logout").status_code == 204
+    assert c.get("auth/me").status_code == 401
+    assert c.post(
+        "auth/login", json={k: data[k] for k in ("login", "password")}
+    ).is_success
+
+
+def test_isolation(shops):
+    key, _ = shops
+    a, b = register(key), register(key)
+    today = date.today().isoformat()
+    item = {
+        "name": "Сыр",
+        "category": "Сыры",
+        "producer": "Луг",
+        "gtin": "00000000000017",
+        "batches": [
+            {
+                "made": today,
+                "expires": today,
+                "quantity": 3,
+                "base": "100.01",
+                "cost": "60",
+            }
+        ],
+    }
+    product = a.post("products", json=item).json()
+    path = "products/" + str(product["id"])
+    assert b.get(path).status_code == 404
+    assert b.put(path, json=item).status_code == 404
+    assert b.delete(path).status_code == 404
+    assert b.get("overview").json()["counts"]["units"] == 0
+    assert b.post("products", json=item).status_code == 201
+    assert a.put("pricing/mode", json={"pricing_mode": "rules"}).is_success
+    assert b.get("overview").json()["pricing_mode"] == "auto"
+    assert b.get("store/report").json() is None
+    code = "(01)00000000000017(21)Test"
+    assert a.post(
+        "scan", json={"code": code, "batch_id": product["batches"][0]["id"]}
+    ).is_success
+    assert b.post("scan", json={"code": code}).json()["batch_id"] is None
+    public = visitor()
+    assert public.get("customer").json()["offers"] == []
+    assert public.get("customer?store=bad").status_code == 404
+    slug = a.get("auth/me").json()["store"]["slug"]
+    row = public.get("customer?store=" + slug).json()["offers"][0]
+    assert set(row) == {
+        "name",
+        "pack",
+        "category",
+        "gtin",
+        "id",
+        "expires",
+        "days",
+        "offer",
+        "reason",
+    }
+    assert set(row["offer"]) == {"price", "saving", "base", "percent", "bonus"}
+    assert (
+        public.post(
+            "customer/scan", json={"store": slug, "code": code, "batch_id": 2}
+        ).status_code
+        == 422
+    )
+
+
+def test_migration(tmp_path):
+    path = tmp_path / "old.sqlite"
+
+    def upgrade(target):
+        subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", target],
+            env=dict(os.environ, DATABASE_URL=f"sqlite:///{path}"),
+            cwd=Path(__file__).resolve().parents[1],
+            check=True,
+        )
+
+    upgrade("cee566d5d479")
+    with sqlite3.connect(path) as con:
+        con.execute(
+            "INSERT INTO products(id,name,producer,category,gtin) VALUES (9,'Свой','Луг','Сыр','00000000000017')"
+        )
+        con.execute(
+            "INSERT INTO batches VALUES(8,9,'2025-01-01','2025-01-02',7000,3000,42)"
+        )
+        con.execute("INSERT INTO links VALUES('00000000000017:A',8)")
+        con.execute("INSERT INTO settings VALUES(1,'{}',1)")
+        con.execute("INSERT INTO history VALUES('2025-01-01',1,2,3,4,5,6)")
+        con.execute("INSERT INTO scenarios VALUES(1,'Свой','{}')")
+        con.execute(
+            "INSERT INTO movements VALUES(1,'2025-01-01','sale',8,'lot','00000000000017',1,7000,250,3000,'{}')"
+        )
+    upgrade("head")
+    with sqlite3.connect(path) as con:
+        assert not con.execute("pragma foreign_key_check").fetchall()
+        assert con.execute("SELECT pricing_mode FROM settings").fetchone() == ("rules",)
+        assert con.execute(
+            "SELECT quantity FROM batches JOIN links ON id=batch_id"
+        ).fetchone() == (42,)
+        for table in ("products", "links", "history", "movements", "scenarios"):
+            assert con.execute(f"SELECT store_id FROM {table}").fetchall() == [(1,)]
+
+
+def test_expiry_and_limit(shops):
+    from app.models.tables import Access
+
+    key, engine = shops
+    client = register(key)
+    with Session(engine) as db:
+        db.query(Access).update({"expires": 0})
+        db.commit()
+    assert client.get("auth/me").status_code == 401
+    for _ in range(20):
+        r = client.post(
+            "auth/login", json={"login": "missing", "password": secrets.token_urlsafe()}
+        )
+    assert r.status_code == 429

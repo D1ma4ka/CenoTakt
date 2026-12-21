@@ -1,3 +1,4 @@
+import secrets
 from datetime import date
 
 import pytest
@@ -6,6 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.core.database import Base, database
+from app.demo_admin import set_password
 from app.main import app
 from app.services.demo import seed
 
@@ -16,13 +18,18 @@ def client(tmp_path):
     Base.metadata.create_all(engine)
     with Session(engine) as db:
         seed(db, date.today())
+        password = secrets.token_urlsafe()
+        set_password(db, password)
 
     def override():
         with Session(engine) as db:
             yield db
 
     app.dependency_overrides[database] = override
-    yield TestClient(app, base_url="http://testserver/api/v1/")
+    c = TestClient(app, base_url="http://testserver/api/v1/")
+    login = c.post("auth/login", json={"login": "demo", "password": password})
+    c.headers["X-CSRF-Token"] = login.json()["csrf_token"]
+    yield c
     app.dependency_overrides.clear()
     engine.dispose()
 
@@ -93,7 +100,7 @@ def test_store_and_customer(client):
     storefront = client.get("customer").json()
     a, b = storefront["offers"][:2]
     assert a["pack"] == "1 л" and a["days"] == 0 and a["expires"] != b["expires"]
-    assert a["offer"]["price"] == 90.94 and b["offer"]["price"] == 155.90
+    assert a["offer"]["price"] == "90.94" and b["offer"]["price"] == "155.90"
     assert "cost" not in a and "quantity" not in a and "plan" not in storefront
     assert (
         client.post("scan", json={"code": storefront["example"]}).json()["batch_id"]
@@ -104,7 +111,7 @@ def test_store_and_customer(client):
     assert first["quantity"] != second["quantity"] and first["sold"] == 0
     assert "Нет продаж" in " ".join(first["reasons"])
     assert second["sold"] is None and not second["reasons"]
-    assert float(first["offer"]["price"]) == a["offer"]["price"]
+    assert first["offer"]["price"] == a["offer"]["price"]
     expired = next(o for o in storefront["offers"] if o["days"] < 0)
     assert not expired["offer"] and "истёк" in expired["reason"]
 

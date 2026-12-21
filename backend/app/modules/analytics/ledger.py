@@ -57,14 +57,17 @@ def aggregate(rows):
 
 
 def report(db, days, group, today):
-    end = db.scalar(select(func.max(Movement.day)).where(Movement.day < today))
+    tenant = Movement.store_id == db.info.get("store", 1)
+    end = db.scalar(select(func.max(Movement.day)).where(tenant, Movement.day < today))
     if not end:
         return None
     start = end - timedelta(days=days - 1)
     rows = list(
         db.scalars(
             select(Movement)
-            .where(Movement.day.between(start, end), Movement.kind != "observed")
+            .where(
+                tenant, Movement.day.between(start, end), Movement.kind != "observed"
+            )
             .order_by(Movement.day, Movement.id)
         )
     )

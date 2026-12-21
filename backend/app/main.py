@@ -9,11 +9,11 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.auth import router as auth_router
 from app.api.routes import router
 from app.core.database import engine, root
 from app.models.tables import State
-from app.services.demo import GROUPS, seed
-from app.services.movements import initialize
+from app.services.demo import seed
 
 
 @asynccontextmanager
@@ -21,9 +21,7 @@ async def startup(app):
     with Session(engine) as db:
         if not db.get(State, 1):
             seed(db, date.today())
-        else:
-            initialize(db, date.today(), GROUPS)
-            db.commit()
+
     yield
 
 
@@ -51,6 +49,7 @@ def docs():
 
 
 app.include_router(router)
+app.include_router(auth_router)
 
 
 @app.middleware("http")
@@ -62,7 +61,11 @@ async def local(request: Request, call_next):
         for port in (5173, 8000)
     }:
         return JSONResponse({"detail": "Недопустимый источник"}, 403)
-    return await call_next(request)
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return JSONResponse({"detail": "Недопустимый источник"}, 403)
+    result = await call_next(request)
+    result.headers["Cache-Control"] = "no-store"
+    return result
 
 
 @app.exception_handler(IntegrityError)
@@ -74,6 +77,8 @@ async def conflict(request, error):
 
 @app.exception_handler(RequestValidationError)
 async def invalid(request, error):
+    if request.url.path.startswith("/api/v1/auth"):
+        return JSONResponse({"detail": "Проверьте поля формы"}, 422)
     problem = error.errors()[0]
     message = str(
         problem.get("ctx", {}).get("error")

@@ -6,11 +6,13 @@ from app.schemas.catalog import ProductData
 
 
 def current(db):
-    return Plan.model_validate(db.get(State, 1).plan)
+    return Plan.model_validate(db.get(State, db.info["store"]).plan)
 
 
 def products(db):
-    return db.scalars(select(Product).order_by(Product.id)).all()
+    return db.scalars(
+        select(Product).where(Product.store_id == db.info["store"]).order_by(Product.id)
+    ).all()
 
 
 def update(db, p: Product, data: ProductData):
