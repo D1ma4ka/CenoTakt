@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 import pypdfium2 as pdf
 import zxingcpp
+from defusedxml.ElementTree import iterparse
 from fastapi import HTTPException
 from openpyxl import load_workbook
 from PIL import Image
@@ -88,15 +89,36 @@ def excel_rows(blob):
         limit(
             len(entries) > 300 or sum(e.file_size for e in entries) > 20 * 1024 * 1024
         )
+        limit(
+            sum(
+                e.filename.startswith("xl/worksheets/sheet")
+                and e.filename.endswith(".xml")
+                for e in entries
+            )
+            > 8
+        )
+        pixels = 0
         for entry in entries:
             name = entry.filename.lower()
             if "vbaproject" in name or "externallinks" in name or "embeddings" in name:
                 raise ValueError("Активное содержимое не поддерживается")
             if name.startswith("xl/media/"):
                 with Image.open(BytesIO(archive.read(entry))) as img:
-                    limit(img.width * img.height > 6000000)
+                    pixels += img.width * img.height
+                    limit(img.width * img.height > 6000000 or pixels > 24000000)
             if name.startswith("xl/worksheets/") and name.endswith(".xml"):
-                limit(archive.read(entry).count(b"<c ") > 15000)
+                cells = 0
+                with archive.open(entry) as part:
+                    for _, node in iterparse(part):
+                        tag = node.tag.rsplit("}", 1)[-1]
+                        if tag in {"mergeCell", "f", "oleObject"}:
+                            raise ValueError(
+                                "Проверьте формулы, объекты и объединённые ячейки"
+                            )
+                        if tag == "c":
+                            cells += 1
+                            limit(cells > 15000)
+                        node.clear()
     book = load_workbook(BytesIO(blob), keep_links=False)
     limit(len(book.worksheets) > 8)
     for sheet in book:

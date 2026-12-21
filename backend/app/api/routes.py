@@ -199,7 +199,11 @@ def scan(data: Scan, db: DB):
     )
     conflict = bool(
         link
-        and (not linked or (mark.expiry and mark.expiry != linked.expires.isoformat()))
+        and (
+            not linked
+            or (link.expires and link.expires != linked.expires)
+            or (mark.expiry and mark.expiry != linked.expires.isoformat())
+        )
     )
     return {
         "conflict": conflict,

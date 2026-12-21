@@ -318,3 +318,28 @@ def test_receipt_limits(shops, tmp_path):
     assert (
         c.post("imports/preview", files={"file": ("a.exe", b"data")}).status_code == 415
     )
+
+
+def test_reset_only_demo(shops, tmp_path):
+    from app.demo_admin import set_password
+    from app.receiving.examples import make
+
+    key, engine = shops
+    client = register(key)
+    make(tmp_path, date.today())
+    ticket = preview(client, tmp_path / "delivery.xlsx")
+    assert accept(client, ticket).is_success
+    stock = client.get("products").json()
+    password = secrets.token_urlsafe()
+    with Session(engine) as db:
+        set_password(db, password)
+    demo = visitor()
+    demo.headers["X-CSRF-Token"] = demo.post(
+        "auth/login", json={"login": "demo", "password": password}
+    ).json()["csrf_token"]
+    assert demo.post("reset?confirm=RESET_DEMO").is_success
+    assert client.get("products").json() == stock
+    assert accept(client, ticket).json()["replayed"]
+    assert client.get("store/report").json() is None
+    assert not client.get("overview").json()["scenarios"]
+    assert demo.get("store/report").json()["series"]
