@@ -25,6 +25,10 @@ type Receipt = {
   duplicates: number;
   replayed: boolean;
 };
+const examples = import.meta.glob<string>(
+  "../../../docs/p3/backend/examples/*.{xlsx,pdf,png}",
+  { eager: true, query: "?url&no-inline", import: "default" },
+);
 const states = { ok: "Готово", duplicate: "Дубль · пропуск", error: "Ошибка" };
 export function Receiving() {
   const { reload } = useApp();
@@ -114,6 +118,26 @@ export function Receiving() {
             />
           </label>
         </div>
+        <details>
+          <summary className="link">Примеры накладных и код упаковки</summary>
+          <p>
+            До 5 МБ, только по шаблону. В delivery.xlsx и delivery.pdf одна и та
+            же поставка, в next.pdf — новая. В файлах bad-count и bad-date есть
+            ошибки. Даты в образцах фиксированы.
+          </p>
+          <div className="row flex-wrap">
+            {Object.entries(examples).map(([path, url]) => (
+              <a
+                key={path}
+                className="link"
+                href={url}
+                download={path.split("/").pop()}
+              >
+                {path.split("/").pop()}
+              </a>
+            ))}
+          </div>
+        </details>
         {fileName && <b className="break-all">{fileName}</b>}
         {busy && (
           <div role="status">

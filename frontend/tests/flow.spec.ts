@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import type { Product, Lot } from "../src/types";
 import { readFileSync } from "node:fs";
 test.skip(
   process.env.CENOTAKT_TEST !== "1",
@@ -41,7 +42,7 @@ const btn = (page: Page, name: string) =>
 async function shot(page: Page, name: string) {
   if (process.env.SCREENSHOTS)
     await page.screenshot({
-      path: "../docs/store-screenshots/" + name + ".png",
+      path: "../.tools/integration-shots/" + name + ".png",
       fullPage: name === "overview",
     });
 }
@@ -92,9 +93,21 @@ test("prepare · остатки, предупреждения и интерва�
   await expect(
     page.getByText("Предложения рассчитываются автоматически"),
   ).toBeVisible();
-  await expect(page.locator(".urgent tbody tr").first()).toContainText(
-    "Нет продаж",
-  );
+  const products: Product[] = await (
+    await page.request.get("/api/v1/products")
+  ).json();
+  expect(products).toHaveLength(540);
+  const urgent = products
+    .flatMap((p) => p.batches)
+    .filter((b) => b.reasons.length)
+    .sort((a, b) => a.days - b.days || b.quantity - a.quantity);
+  const warnings = page.locator(".urgent tbody tr");
+  await expect(warnings).toHaveCount(4);
+  for (const [index, batch] of urgent.slice(0, 4).entries()) {
+    await expect(warnings.nth(index)).toContainText("Партия №" + batch.id);
+    for (const reason of batch.reasons)
+      await expect(warnings.nth(index)).toContainText(reason);
+  }
   const total = await page.locator(".finance .facts b").first().innerText();
   await btn(page, "По месяцам").click();
   await expect(page.locator(".finance .facts b").first()).toHaveText(total);
@@ -119,6 +132,9 @@ test("prepare · остатки, предупреждения и интерва�
   await shot(page, "lots");
   await btn(page, "Нет продаж").click();
   await expect(page.locator(".stock tbody tr")).toHaveCount(2);
+  await expect(page.locator(".stock tbody")).toContainText(
+    "Нет продаж за 3 дн.",
+  );
   await page.getByLabel("Поиск", { exact: true }).fill("");
   await btn(page, "Просрочено").click();
   await expect(page.locator(".stock tbody")).toContainText("Недоступно");
@@ -383,6 +399,22 @@ test("prepare · магазины, две поставки, повтор и ск
   const slug = await register("NorthTest");
   await page.getByText("Ассортимент", { exact: true }).click();
   await page.getByText("Приёмка").click();
+  await page.getByText("Примеры накладных и код упаковки").click();
+  for (const filename of [
+    "delivery.xlsx",
+    "delivery.pdf",
+    "next.pdf",
+    "sample.png",
+  ]) {
+    const href = await page
+      .getByRole("link", { name: filename })
+      .getAttribute("href");
+    const sample = await page.request.get(href!);
+    expect(sample.ok()).toBe(true);
+    expect(await sample.body()).toEqual(
+      readFileSync("../docs/p3/backend/examples/" + filename),
+    );
+  }
   for (const file of ["bad-count.xlsx", "bad-date.pdf"]) {
     expect((await preview(file)).can_commit).toBe(false);
     await expect(btn(page, "Подтвердить приёмку")).toBeDisabled();
@@ -475,9 +507,68 @@ test("prepare · магазины, две поставки, повтор и ск
       ]);
     }
   }
+  const original: Product = (await overview()).products[0];
+  const { name, producer, category, pack, gtin } = original;
+  const headers = {
+    "X-CSRF-Token": (await (await page.request.get("/api/v1/auth/me")).json())
+      .csrf_token,
+  };
+  const updated = await page.request.put("/api/v1/products/" + original.id, {
+    headers,
+    data: {
+      name,
+      producer,
+      category,
+      pack,
+      gtin,
+      batches: original.batches.map(
+        ({ id, made, expires, base, cost, quantity, lot }: Lot) => ({
+          id,
+          made,
+          expires: lot === "B" ? made : expires,
+          base,
+          cost,
+          quantity: lot === "A" ? 0 : quantity,
+        }),
+      ),
+    },
+  });
+  expect(updated.ok()).toBe(true);
+  const changed: Product = await updated.json();
+  const conflict = changed.batches.find((b) => b.lot === "B")!;
+  expect(conflict.offer).toBeNull();
+  expect(conflict.recommendation.reasons).toContain("Конфликт маркировки");
+  await publicPage.goto(link + "&batch=" + conflict.id);
+  // PUT выполнен вне браузера. Для уже открытого URL нет события hashchange.
+  await publicPage.reload();
+  await expect(publicPage.locator(".unavailable")).toContainText(
+    "Конфликт маркировки",
+  );
+  await expect(publicPage.locator(".payment")).toHaveCount(0);
+  for (const [code, reason] of [
+    ["DEMO-A", "Нет в наличии"],
+    ["DEMO-C", "Срок не совпадает"],
+    ["DEMO-D(17)010101", "Срок не совпадает"],
+  ]) {
+    await publicPage.goto(link);
+    await btn(publicPage, "Сканировать товар").click();
+    await publicPage
+      .getByLabel("Текст кода")
+      .fill("(01)00000000000017(21)" + code);
+    await btn(publicPage, "Показать предложение").click();
+    await expect(publicPage.getByRole("alert")).toContainText(reason);
+    await expect(publicPage.locator(".ticket-price")).toHaveCount(0);
+    await btn(publicPage, "Закрыть").click();
+  }
   await btn(page, "Выйти").click();
   const second = await register("SouthTest");
   expect(second).not.toEqual(slug);
+  await btn(page, "Выйти").click();
+  await page.getByLabel("Логин").fill("SouthTest");
+  await page.getByLabel("Пароль").fill(password);
+  await btn(page, "Войти").click();
+  await expect(page.locator("aside")).toContainText("SouthTest");
+  await expect(page.locator(".counts strong").first()).toHaveText("0");
   expect((await overview()).products).toEqual([]);
   await expect(page.locator("body")).not.toContainText("NorthTest");
   const lost = await publicPage.request.post("/api/v1/customer/scan", {

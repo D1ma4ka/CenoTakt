@@ -1,6 +1,7 @@
 export type Amount = string | number;
 export type Quote = { price: Amount; saving: Amount; explanation: string };
 export type Lot = {
+  lot?: string | null;
   recommendation: Recommendation;
   id: number;
   made: string;

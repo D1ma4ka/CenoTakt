@@ -110,6 +110,7 @@ export function Customer() {
     true,
   );
   const [query, search] = useState("");
+  const [limit, more] = useState(40);
   const [scan, setScan] = useState(false);
   const [code, input] = useState("");
   const [failure, fail] = useState("");
@@ -221,7 +222,10 @@ export function Customer() {
                   aria-label="Поиск товара"
                   placeholder="Название товара или GTIN"
                   value={query}
-                  onChange={(e) => search(e.target.value)}
+                  onChange={(e) => {
+                    search(e.target.value);
+                    more(40);
+                  }}
                 />
               </label>
               <p className="disclaimer">
@@ -230,7 +234,7 @@ export function Customer() {
               {!offers?.length ? (
                 <section>Подходящих товаров нет.</section>
               ) : (
-                offers.map((o) => (
+                offers.slice(0, limit).map((o) => (
                   <a key={o.id} href={link(o.id)} className="card buyer-item">
                     <SymbolBox category={o.category} />
                     <div>
@@ -261,6 +265,11 @@ export function Customer() {
                     <ChevronRight />
                   </a>
                 ))
+              )}
+              {offers && offers.length > limit && (
+                <button className="btn" onClick={() => more(limit + 40)}>
+                  Показать ещё
+                </button>
               )}
             </>
           )}
