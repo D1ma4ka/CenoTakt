@@ -1,0 +1,602 @@
+{
+  "scores": {
+    "all": {
+      "base": {
+        "n": 1200,
+        "hits": 559,
+        "loss": 763445.85,
+        "waste": 19735.075,
+        "cash": 0.0,
+        "nonzero": 0,
+        "missing_history": 187,
+        "mae": 30.51,
+        "percent": 46.583
+      },
+      "risk": {
+        "n": 1200,
+        "hits": 887,
+        "loss": 73657.275,
+        "waste": 11083.425,
+        "cash": 1103041.425,
+        "nonzero": 608,
+        "missing_history": 187,
+        "mae": 4.604,
+        "percent": 73.917
+      },
+      "network": {
+        "n": 1200,
+        "hits": 681,
+        "loss": 156721.025,
+        "waste": 12138.85,
+        "cash": 955726.175,
+        "nonzero": 662,
+        "missing_history": 187,
+        "mae": 8.952,
+        "percent": 56.75
+      },
+      "step": {
+        "n": 1200,
+        "hits": 564,
+        "loss": 462898.85,
+        "waste": 14447.925,
+        "cash": 807162.0,
+        "nonzero": 569,
+        "missing_history": 187,
+        "mae": 19.676,
+        "percent": 47.0
+      },
+      "linear": {
+        "n": 1200,
+        "hits": 495,
+        "loss": 450547.0,
+        "waste": 13449.1,
+        "cash": 995401.65,
+        "nonzero": 762,
+        "missing_history": 187,
+        "mae": 19.768,
+        "percent": 41.25
+      },
+      "oracle": {
+        "n": 1200,
+        "hits": 1200,
+        "loss": 0.0,
+        "waste": 10301.775,
+        "cash": 1193937.15,
+        "nonzero": 641,
+        "missing_history": 187,
+        "mae": 0.0,
+        "percent": 100.0
+      }
+    },
+    "Молочные": {
+      "base": {
+        "n": 339,
+        "hits": 153,
+        "loss": 227955.7,
+        "waste": 5494.2,
+        "cash": 0.0,
+        "nonzero": 0,
+        "missing_history": 58,
+        "mae": 32.204,
+        "percent": 45.133
+      },
+      "risk": {
+        "n": 339,
+        "hits": 249,
+        "loss": 19494.975,
+        "waste": 2955.75,
+        "cash": 335339.775,
+        "nonzero": 180,
+        "missing_history": 58,
+        "mae": 4.841,
+        "percent": 73.451
+      },
+      "network": {
+        "n": 339,
+        "hits": 194,
+        "loss": 44029.05,
+        "waste": 3289.575,
+        "cash": 280674.85,
+        "nonzero": 179,
+        "missing_history": 58,
+        "mae": 9.714,
+        "percent": 57.227
+      },
+      "step": {
+        "n": 339,
+        "hits": 161,
+        "loss": 137827.475,
+        "waste": 3918.35,
+        "cash": 247672.275,
+        "nonzero": 164,
+        "missing_history": 58,
+        "mae": 20.381,
+        "percent": 47.493
+      },
+      "linear": {
+        "n": 339,
+        "hits": 133,
+        "loss": 137699.525,
+        "waste": 3683.15,
+        "cash": 296277.325,
+        "nonzero": 217,
+        "missing_history": 58,
+        "mae": 21.242,
+        "percent": 39.233
+      },
+      "oracle": {
+        "n": 339,
+        "hits": 339,
+        "loss": 0.0,
+        "waste": 2775.3,
+        "cash": 353783.8,
+        "nonzero": 186,
+        "missing_history": 58,
+        "mae": 0.0,
+        "percent": 100.0
+      }
+    },
+    "0–1": {
+      "base": {
+        "n": 213,
+        "hits": 16,
+        "loss": 189679.425,
+        "waste": 6996.4,
+        "cash": 0.0,
+        "nonzero": 0,
+        "missing_history": 30,
+        "mae": 63.08,
+        "percent": 7.512
+      },
+      "risk": {
+        "n": 213,
+        "hits": 131,
+        "loss": 2403.125,
+        "waste": 4784.525,
+        "cash": 267131.2,
+        "nonzero": 197,
+        "missing_history": 30,
+        "mae": 4.329,
+        "percent": 61.502
+      },
+      "network": {
+        "n": 213,
+        "hits": 52,
+        "loss": 19245.975,
+        "waste": 5014.05,
+        "cash": 236129.55,
+        "nonzero": 198,
+        "missing_history": 30,
+        "mae": 14.615,
+        "percent": 24.413
+      },
+      "step": {
+        "n": 213,
+        "hits": 95,
+        "loss": 31107.25,
+        "waste": 4711.5,
+        "cash": 308762.825,
+        "nonzero": 213,
+        "missing_history": 30,
+        "mae": 14.977,
+        "percent": 44.601
+      },
+      "linear": {
+        "n": 213,
+        "hits": 78,
+        "loss": 34287.45,
+        "waste": 4609.625,
+        "cash": 333802.025,
+        "nonzero": 213,
+        "missing_history": 30,
+        "mae": 17.108,
+        "percent": 36.62
+      },
+      "oracle": {
+        "n": 213,
+        "hits": 213,
+        "loss": 0.0,
+        "waste": 4714.8,
+        "cash": 278406.075,
+        "nonzero": 197,
+        "missing_history": 30,
+        "mae": 0.0,
+        "percent": 100.0
+      }
+    },
+    "Хлеб": {
+      "base": {
+        "n": 292,
+        "hits": 139,
+        "loss": 156409.325,
+        "waste": 5017.775,
+        "cash": 0.0,
+        "nonzero": 0,
+        "missing_history": 42,
+        "mae": 30.545,
+        "percent": 47.603
+      },
+      "risk": {
+        "n": 292,
+        "hits": 213,
+        "loss": 22500.575,
+        "waste": 3123.875,
+        "cash": 247359.25,
+        "nonzero": 144,
+        "missing_history": 42,
+        "mae": 5.161,
+        "percent": 72.945
+      },
+      "network": {
+        "n": 292,
+        "hits": 175,
+        "loss": 35858.25,
+        "waste": 3364.95,
+        "cash": 213180.925,
+        "nonzero": 147,
+        "missing_history": 42,
+        "mae": 8.586,
+        "percent": 59.932
+      },
+      "step": {
+        "n": 292,
+        "hits": 138,
+        "loss": 102121.925,
+        "waste": 3929.225,
+        "cash": 173338.1,
+        "nonzero": 136,
+        "missing_history": 42,
+        "mae": 19.822,
+        "percent": 47.26
+      },
+      "linear": {
+        "n": 292,
+        "hits": 121,
+        "loss": 101871.25,
+        "waste": 3721.25,
+        "cash": 213024.425,
+        "nonzero": 184,
+        "missing_history": 42,
+        "mae": 19.955,
+        "percent": 41.438
+      },
+      "oracle": {
+        "n": 292,
+        "hits": 292,
+        "loss": 0.0,
+        "waste": 2892.55,
+        "cash": 281754.675,
+        "nonzero": 153,
+        "missing_history": 42,
+        "mae": 0.0,
+        "percent": 100.0
+      }
+    },
+    "5+": {
+      "base": {
+        "n": 631,
+        "hits": 427,
+        "loss": 229809.2,
+        "waste": 5777.575,
+        "cash": 0.0,
+        "nonzero": 0,
+        "missing_history": 104,
+        "mae": 15.908,
+        "percent": 67.67
+      },
+      "risk": {
+        "n": 631,
+        "hits": 509,
+        "loss": 51145.575,
+        "waste": 3210.35,
+        "cash": 337859.875,
+        "nonzero": 172,
+        "missing_history": 104,
+        "mae": 4.705,
+        "percent": 80.666
+      },
+      "network": {
+        "n": 631,
+        "hits": 453,
+        "loss": 86442.5,
+        "waste": 3579.85,
+        "cash": 293016.8,
+        "nonzero": 213,
+        "missing_history": 104,
+        "mae": 6.995,
+        "percent": 71.791
+      },
+      "step": {
+        "n": 631,
+        "hits": 427,
+        "loss": 229809.2,
+        "waste": 5777.575,
+        "cash": 0.0,
+        "nonzero": 0,
+        "missing_history": 104,
+        "mae": 15.908,
+        "percent": 67.67
+      },
+      "linear": {
+        "n": 631,
+        "hits": 383,
+        "loss": 238443.35,
+        "waste": 5330.55,
+        "cash": 100736.15,
+        "nonzero": 193,
+        "missing_history": 104,
+        "mae": 16.319,
+        "percent": 60.697
+      },
+      "oracle": {
+        "n": 631,
+        "hits": 631,
+        "loss": 0.0,
+        "waste": 2599.2,
+        "cash": 415648.3,
+        "nonzero": 204,
+        "missing_history": 104,
+        "mae": 0.0,
+        "percent": 100.0
+      }
+    },
+    "Мясо": {
+      "base": {
+        "n": 300,
+        "hits": 143,
+        "loss": 232605.175,
+        "waste": 4817.275,
+        "cash": 0.0,
+        "nonzero": 0,
+        "missing_history": 42,
+        "mae": 29.507,
+        "percent": 47.667
+      },
+      "risk": {
+        "n": 300,
+        "hits": 227,
+        "loss": 16175.575,
+        "waste": 2367.15,
+        "cash": 302432.9,
+        "nonzero": 152,
+        "missing_history": 42,
+        "mae": 3.85,
+        "percent": 75.667
+      },
+      "network": {
+        "n": 300,
+        "hits": 167,
+        "loss": 47480.55,
+        "waste": 2649.625,
+        "cash": 270204.375,
+        "nonzero": 184,
+        "missing_history": 42,
+        "mae": 8.817,
+        "percent": 55.667
+      },
+      "step": {
+        "n": 300,
+        "hits": 142,
+        "loss": 129482.4,
+        "waste": 3316.375,
+        "cash": 209210.725,
+        "nonzero": 136,
+        "missing_history": 42,
+        "mae": 19.47,
+        "percent": 47.333
+      },
+      "linear": {
+        "n": 300,
+        "hits": 131,
+        "loss": 116939.5,
+        "waste": 3008.1,
+        "cash": 260713.325,
+        "nonzero": 181,
+        "missing_history": 42,
+        "mae": 18.953,
+        "percent": 43.667
+      },
+      "oracle": {
+        "n": 300,
+        "hits": 300,
+        "loss": 0.0,
+        "waste": 2153.2,
+        "cash": 323679.825,
+        "nonzero": 157,
+        "missing_history": 42,
+        "mae": 0.0,
+        "percent": 100.0
+      }
+    },
+    "2–4": {
+      "base": {
+        "n": 356,
+        "hits": 116,
+        "loss": 343957.225,
+        "waste": 6961.1,
+        "cash": 0.0,
+        "nonzero": 0,
+        "missing_history": 53,
+        "mae": 36.904,
+        "percent": 32.584
+      },
+      "risk": {
+        "n": 356,
+        "hits": 247,
+        "loss": 20108.575,
+        "waste": 3088.55,
+        "cash": 498050.35,
+        "nonzero": 239,
+        "missing_history": 53,
+        "mae": 4.59,
+        "percent": 69.382
+      },
+      "network": {
+        "n": 356,
+        "hits": 176,
+        "loss": 51032.55,
+        "waste": 3544.95,
+        "cash": 426579.825,
+        "nonzero": 251,
+        "missing_history": 53,
+        "mae": 9.031,
+        "percent": 49.438
+      },
+      "step": {
+        "n": 356,
+        "hits": 42,
+        "loss": 201982.4,
+        "waste": 3958.85,
+        "cash": 498399.175,
+        "nonzero": 356,
+        "missing_history": 53,
+        "mae": 29.166,
+        "percent": 11.798
+      },
+      "linear": {
+        "n": 356,
+        "hits": 34,
+        "loss": 177816.2,
+        "waste": 3508.925,
+        "cash": 560863.475,
+        "nonzero": 356,
+        "missing_history": 53,
+        "mae": 27.475,
+        "percent": 9.551
+      },
+      "oracle": {
+        "n": 356,
+        "hits": 356,
+        "loss": 0.0,
+        "waste": 2987.775,
+        "cash": 499882.775,
+        "nonzero": 240,
+        "missing_history": 53,
+        "mae": 0.0,
+        "percent": 100.0
+      }
+    },
+    "Овощи": {
+      "base": {
+        "n": 269,
+        "hits": 124,
+        "loss": 146475.65,
+        "waste": 4405.825,
+        "cash": 0.0,
+        "nonzero": 0,
+        "missing_history": 45,
+        "mae": 29.457,
+        "percent": 46.097
+      },
+      "risk": {
+        "n": 269,
+        "hits": 198,
+        "loss": 15486.15,
+        "waste": 2636.65,
+        "cash": 217909.5,
+        "nonzero": 132,
+        "missing_history": 45,
+        "mae": 4.543,
+        "percent": 73.606
+      },
+      "network": {
+        "n": 269,
+        "hits": 145,
+        "loss": 29353.175,
+        "waste": 2834.7,
+        "cash": 191666.025,
+        "nonzero": 152,
+        "missing_history": 45,
+        "mae": 8.539,
+        "percent": 53.903
+      },
+      "step": {
+        "n": 269,
+        "hits": 123,
+        "loss": 93467.05,
+        "waste": 3283.975,
+        "cash": 176940.9,
+        "nonzero": 133,
+        "missing_history": 45,
+        "mae": 18.859,
+        "percent": 45.725
+      },
+      "linear": {
+        "n": 269,
+        "hits": 110,
+        "loss": 94036.725,
+        "waste": 3036.6,
+        "cash": 225386.575,
+        "nonzero": 180,
+        "missing_history": 45,
+        "mae": 18.617,
+        "percent": 40.892
+      },
+      "oracle": {
+        "n": 269,
+        "hits": 269,
+        "loss": 0.0,
+        "waste": 2480.725,
+        "cash": 234718.85,
+        "nonzero": 145,
+        "missing_history": 45,
+        "mae": 0.0,
+        "percent": 100.0
+      }
+    }
+  },
+  "examples": {
+    "hit": {
+      "key": "test-0",
+      "category": "Молочные",
+      "base": 320,
+      "cost": 230,
+      "stock": 57,
+      "days": 1,
+      "life": 28,
+      "sold": 31,
+      "price": 208,
+      "oracle": 208,
+      "loss": 0.0
+    },
+    "base": {
+      "key": "test-1",
+      "category": "Хлеб",
+      "base": 80,
+      "cost": 60,
+      "stock": 7,
+      "days": 7,
+      "life": 28,
+      "sold": 16,
+      "price": 80,
+      "oracle": 80,
+      "loss": 0.0
+    },
+    "miss": {
+      "key": "test-4",
+      "category": "Мясо",
+      "base": 220,
+      "cost": 136,
+      "stock": 56,
+      "days": 2,
+      "life": 13,
+      "sold": 9,
+      "price": 143,
+      "oracle": 132,
+      "loss": 42.625
+    },
+    "missing": {
+      "key": "test-9",
+      "category": "Мясо",
+      "base": 320,
+      "cost": 240,
+      "stock": 79,
+      "days": 3,
+      "life": 7,
+      "sold": null,
+      "price": 224,
+      "oracle": 224,
+      "loss": 0.0
+    }
+  }
+}
