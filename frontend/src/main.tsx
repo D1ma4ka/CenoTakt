@@ -47,18 +47,18 @@ const pages = [
 ] as const;
 function App() {
   const [customer, select] = useState(
-    location.hash.split("?")[0] === "#customer",
+    location.hash.split("?")[0] === "#customer" ? location.hash : "",
   );
   useEffect(() => {
     const navigate = () => {
-      select(location.hash.split("?")[0] === "#customer");
+      select(location.hash.split("?")[0] === "#customer" ? location.hash : "");
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
   return customer ? (
-    <Customer />
+    <Customer key={customer} />
   ) : (
     <Access>
       {(session, logout) => (

@@ -1,96 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Camera, ImageUp, ScanLine } from "lucide-react";
+import { useState } from "react";
+import { Preview } from "../components/Preview";
 import { useApp, dateLabel } from "../hooks/useApp";
 import { api } from "../services/api";
 import { Page, ErrorBox, Field } from "../components/ui";
 import type { Scan } from "../types";
 
-export function Preview() {
-  const [pic, setPic] = useState(""),
-    [stream, setStream] = useState<MediaStream>(),
-    [error, fail] = useState("");
-  const video = useRef<HTMLVideoElement>(null);
-  const request = useRef(0);
-  useEffect(
-    () => () => {
-      request.current++;
-    },
-    [],
-  );
-  useEffect(() => {
-    if (video.current && stream) video.current.srcObject = stream;
-    return () => {
-      stream?.getTracks().forEach((t) => t.stop());
-      if (pic) URL.revokeObjectURL(pic);
-    };
-  }, [stream, pic]);
-  async function camera() {
-    fail("");
-    setPic("");
-    if (stream) {
-      setStream(undefined);
-      return;
-    }
-    const id = ++request.current;
-    try {
-      const source = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-      });
-      if (id === request.current) setStream(source);
-      else source.getTracks().forEach((t) => t.stop());
-    } catch {
-      fail("Нет доступа к камере. Используйте ручной ввод.");
-    }
-  }
-  return (
-    <section className="stack">
-      <h2>Сканирование · демо</h2>
-      <div className="preview">
-        {stream ? (
-          <video autoPlay playsInline muted ref={video} />
-        ) : pic ? (
-          <img src={pic} alt="Загруженное изображение" />
-        ) : (
-          <ScanLine size={68} />
-        )}
-      </div>
-      <div className="row flex-wrap">
-        <button className="btn" onClick={camera}>
-          <Camera />
-          {stream ? "Остановить" : "Камера"}
-        </button>
-        <label className="btn">
-          <ImageUp />
-          Изображение
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              request.current++;
-              setStream(undefined);
-              fail("");
-              if (
-                !["image/png", "image/jpeg", "image/webp"].includes(file.type)
-              ) {
-                fail("Выберите PNG, JPEG или WebP");
-                return;
-              }
-              setPic(URL.createObjectURL(file));
-            }}
-          />
-        </label>
-      </div>
-      <ErrorBox message={error} />
-      <p>
-        Только локальный предпросмотр. Декодер не подключён. Для разбора введите
-        текст кода.
-      </p>
-    </section>
-  );
-}
 export function Scanner() {
   const {
     data: { products },
@@ -190,7 +104,7 @@ export function Scanner() {
             из каталога.
           </p>
         </section>
-        <Preview />
+        <Preview onCode={input} reset={() => input("")} />
       </div>
     </>
   );

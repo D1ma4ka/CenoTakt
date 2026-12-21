@@ -239,3 +239,184 @@ test("Проверка строк, дубли, повтор подтвержде
   await expect(page.locator(".stock")).toContainText("Кефир");
   expect(commits).toBe(2);
 });
+
+const offer = {
+  id: 1,
+  name: product.name,
+  pack: product.pack,
+  category: product.category,
+  gtin: product.gtin,
+  days: 0,
+  expires: "2026-12-21",
+  reason: null,
+  offer: {
+    base: "100.00",
+    price: "65.00",
+    saving: "35.00",
+    percent: "35.00",
+    bonus: "2.00",
+  },
+};
+async function shop(page: Page) {
+  const requests: string[] = [];
+  await page.route("**/api/v1/**", (route) => {
+    const path = route.request().url().split("/api/v1/")[1];
+    requests.push(path);
+    if (path === "customer?store=missing")
+      return route.fulfill({
+        status: 404,
+        json: { detail: "Магазин не найден" },
+      });
+    if (path === "customer/scan") {
+      const { code } = route.request().postDataJSON();
+      return route.fulfill({
+        json:
+          code === "unknown"
+            ? { batch_id: null, reason: "Нет связи с партией" }
+            : { batch_id: 1, reason: null },
+      });
+    }
+    if (path.startsWith("customer"))
+      return route.fulfill({
+        json: { offers: [offer], example: "(01)02000000000015(21)SHOW01" },
+      });
+    return route.abort();
+  });
+  return requests;
+}
+test("Локальный Data Matrix из PNG сохраняет GS и магазин", async ({
+  page,
+}) => {
+  const requests = await shop(page);
+  const external: string[] = [];
+  page.on("request", (r) => {
+    if (!r.url().startsWith("http://127.0.0.1:")) external.push(r.url());
+  });
+  await page.goto("/#customer?store=lug");
+  await btn(page, "Сканировать товар").click();
+  const scan = page.waitForRequest("**/customer/scan", { timeout: 10000 });
+  await page.getByLabel("Изображение").setInputFiles("tests/matrix.png");
+  expect((await scan).postDataJSON()).toEqual({
+    store: "lug",
+    code: "010200000000001521SHOW01\x1d17261221",
+  });
+  await expect(page).toHaveURL(/#customer\?store=lug&batch=1$/);
+  await expect(page.locator(".ticket-price strong")).toHaveText("65,00 ₽");
+  await expect(page.locator(".payment b")).toHaveText(["100,00 ₽", "35,00 ₽"]);
+  expect(external).toEqual([]);
+  expect(
+    requests.every((p) => p === "customer/scan" || p === "customer?store=lug"),
+  ).toBeTruthy();
+  await page.goto("/#customer?store=missing&batch=1");
+  await expect(page.getByRole("alert")).toContainText("Магазин не найден");
+  await expect(page.locator(".ticket")).toHaveCount(0);
+});
+test("Повторный ввод, отказ камеры и неизвестная партия", async ({ page }) => {
+  await shop(page);
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new Error();
+    };
+  });
+  await page.goto("/#customer?batch=1");
+  await page.getByText("Все товары").click();
+  await btn(page, "Сканировать товар").click();
+  await btn(page, "Камера").click();
+  await expect(page.getByText(/Нет доступа к камере/)).toBeVisible();
+  await expect(page.locator(".ticket")).toHaveCount(0);
+  await page.getByLabel("Текст кода").fill("unknown");
+  await btn(page, "Показать предложение").click();
+  await expect(page.getByText("Нет связи с партией")).toBeVisible();
+  await expect(page.locator(".payment")).toHaveCount(0);
+  await btn(page, "Пример кода").click();
+  await expect(page.locator(".ticket")).toContainText("Партия №1");
+  await page.goto("/#customer?batch=777");
+  await expect(page.getByText("Партия не найдена")).toBeVisible();
+  await expect(page.locator(".ticket-price")).toHaveCount(0);
+});
+for (const theme of ["light", "dark"])
+  test("Экран и телефон · " + theme, async ({ page }) => {
+    await cabinet(page);
+    await page.route("**/api/v1/customer*", (route) =>
+      route.fulfill({ json: { offers: [offer], example: null } }),
+    );
+    await page.addInitScript((t) => (localStorage.theme = t), theme);
+    for (const width of [1440, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: width > 500 ? 960 : 844 });
+      for (const key of [
+        "overview",
+        "catalog",
+        "receiving",
+        "customer",
+        "customer?batch=1",
+      ]) {
+        await page.goto("/#" + key);
+        await expect(page.locator("main h1")).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          key + width,
+        ).toBe(true);
+        if (key.startsWith("customer")) {
+          await expect(page.locator("aside")).toHaveCount(0);
+          expect(
+            await page
+              .locator(".customer")
+              .evaluate((e) => e.scrollWidth <= e.clientWidth),
+          ).toBe(true);
+          expect((await page.locator(".customer").boundingBox())?.width).toBe(
+            width > 500 ? 390 : width,
+          );
+        }
+        if (process.env.UI_SHOTS) {
+          await page.waitForTimeout(300);
+          await page.screenshot({
+            path:
+              process.env.UI_SHOTS +
+              "/" +
+              theme +
+              "-" +
+              width +
+              "-" +
+              key.replace("?batch=1", "-offer") +
+              ".png",
+          });
+        }
+      }
+    }
+  });
+test("Синтетический видеопоток декодируется и останавливается", async ({
+  page,
+}) => {
+  await shop(page);
+  await page.goto("/#customer");
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 320;
+      const ctx = canvas.getContext("2d")!;
+      const image = new Image();
+      image.src = "/tests/matrix.png";
+      await image.decode();
+      const stream = canvas.captureStream(10);
+      const track = stream.getVideoTracks()[0];
+      const timer = setInterval(() => {
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, 320, 320);
+        ctx.drawImage(image, 50, 50);
+        if (track.readyState === "ended") {
+          document.body.dataset.stopped = "yes";
+          clearInterval(timer);
+        }
+      }, 100);
+      return stream;
+    };
+  });
+  await btn(page, "Сканировать товар").click();
+  await btn(page, "Камера").click();
+  await expect(page.locator(".ticket-price strong")).toHaveText("65,00 ₽");
+  await expect(page.locator("body")).toHaveAttribute("data-stopped", "yes");
+});

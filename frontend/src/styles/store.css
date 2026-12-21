@@ -556,3 +556,51 @@ main.access {
   color: var(--accent);
   margin-top: 5px;
 }
+.separate {
+  display: none;
+}
+.buyer-brand span {
+  max-width: 45%;
+  overflow-wrap: anywhere;
+}
+.buyer-item > div,
+.product-title > div {
+  min-width: 0;
+}
+@media (min-width: 681px) {
+  .storefront {
+    padding: 20px 0;
+  }
+  .storefront .separate {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto 15px;
+  }
+  .customer {
+    width: 390px;
+    height: min(844px, calc(100dvh - 78px));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: 36px;
+    box-shadow:
+      0 0 0 7px #263337,
+      0 16px 38px #091c3226;
+    scrollbar-width: thin;
+  }
+  .customer .buyer-item {
+    gap: 7px;
+    padding: 14px 10px;
+  }
+  .buyer-item > svg {
+    display: none;
+  }
+  .ticket-price strong {
+    font-size: 42px;
+  }
+  .ticket-price span {
+    font-size: 13px;
+  }
+}
+.customer main[hidden] {
+  display: none;
+}

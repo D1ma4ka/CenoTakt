@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   ArrowLeft,
   CalendarClock,
@@ -12,9 +12,9 @@ import { useRemote } from "../hooks/useRemote";
 import { rubles, dateLabel } from "../hooks/useApp";
 import { daysLeft } from "../components/Stock";
 import { Modal, SymbolBox, Field, ErrorBox } from "../components/ui";
-import { Preview } from "./Scanner";
+import { Preview } from "../components/Preview";
 import { api } from "../services/api";
-import type { PublicLot, Scan, Storefront } from "../types";
+import type { PublicLot, Storefront } from "../types";
 
 function name(item: PublicLot) {
   return item.pack && item.name.endsWith(" · " + item.pack)
@@ -89,9 +89,8 @@ function detail(item: PublicLot) {
           <details>
             <summary>Условия предложения</summary>
             <p>
-              На кассе оплачивается полная цена. Кэшбэк по этой партии
-              учитывается позже. Дополнительная банковская выгода 2% (
-              {rubles(o.bonus)}) показана для примера и не включена в итог.
+              На кассе оплачивается полная цена. Кэшбэк по этой партии показан
+              для примера. Реальных начислений нет.
             </p>
           </details>
         </>
@@ -99,28 +98,28 @@ function detail(item: PublicLot) {
     </article>
   );
 }
-function lookup() {
-  return Number(new URLSearchParams(location.hash.split("?")[1]).get("batch"));
-}
 export function Customer() {
-  const { data, error, reload } = useRemote<Storefront>("customer", true);
-  const [id, choose] = useState(lookup),
-    [query, search] = useState(""),
-    [scan, setScan] = useState(false),
-    [code, input] = useState(""),
-    [failure, fail] = useState(""),
-    [busy, wait] = useState(false);
-  const [match, identify] = useState<Scan>();
+  const params = new URLSearchParams(location.hash.split("?")[1]);
+  const store = params.get("store") || "demo";
+  const suffix = store === "demo" ? "" : "?store=" + encodeURIComponent(store);
+  const home = "#customer" + suffix;
+  const link = (id: number) => home + (suffix ? "&" : "?") + "batch=" + id;
+  const id = params.has("batch") ? Number(params.get("batch")) : null;
+  const { data, error, reload } = useRemote<Storefront>(
+    "customer" + suffix,
+    true,
+  );
+  const [query, search] = useState("");
+  const [scan, setScan] = useState(false);
+  const [code, input] = useState("");
+  const [failure, fail] = useState("");
+  const [busy, wait] = useState(false);
+  const seq = useRef(0);
   useEffect(() => {
     document.documentElement.dataset.theme = localStorage.theme || "light";
-    const changed = () => {
-      choose(lookup());
-      identify((previous) =>
-        previous?.batch_id === lookup() ? previous : undefined,
-      );
+    return () => {
+      seq.current++;
     };
-    window.addEventListener("hashchange", changed);
-    return () => window.removeEventListener("hashchange", changed);
   }, []);
   const item = data?.offers.find((o) => o.id === id);
   const offers = data?.offers
@@ -136,177 +135,196 @@ export function Customer() {
         (a.days ?? Infinity) - (b.days ?? Infinity),
     );
   async function check(value: string) {
+    if (busy) return;
+    const n = ++seq.current;
     wait(true);
     fail("");
     try {
-      const result = await api<Scan>("scan", "POST", { code: value });
-      if (!result.product_id) throw Error("Товар не найден");
-      if (result.conflict)
-        throw Error(
-          "Срок в коде не совпадает с партией. Предложение не подтверждено.",
-        );
+      const result = await api<{
+        batch_id: number | null;
+        reason: string | null;
+      }>("customer/scan", "POST", { store, code: value });
+      if (n !== seq.current) return;
       if (!result.batch_id)
-        throw Error(
-          "Код не связан с конкретной партией. Срок и предложение не подтверждены.",
-        );
-      await reload();
-      identify(result);
-      setScan(false);
-      location.hash = "customer?batch=" + result.batch_id;
+        throw Error(result.reason || "Код не связан с конкретной партией.");
+      location.hash = link(result.batch_id);
     } catch (e) {
-      fail(e instanceof Error ? e.message : "Не удалось проверить код");
+      if (n === seq.current)
+        fail(e instanceof Error ? e.message : "Не удалось проверить код");
     } finally {
-      wait(false);
+      if (n === seq.current) wait(false);
     }
   }
   return (
-    <div className="customer">
-      <div className="buyer-brand">
-        <a href="#customer">
-          <img src="/mark.svg" alt="" width="31" />
-          CenoTakt
-        </a>
-        <span>Демо</span>
-      </div>
-      <main>
-        {error ? (
-          <section role="alert">
-            {error}
-            <button className="btn" onClick={reload}>
-              Повторить
-            </button>
-          </section>
-        ) : !data ? (
-          <p>Загружаем предложения…</p>
-        ) : id ? (
-          <>
-            <a href="#customer" className="link">
-              <ArrowLeft />
-              Все товары
-            </a>
-            {!item ? (
-              <section>
-                <h1>Партия не найдена</h1>
-                <p>Предложение недоступно.</p>
-              </section>
-            ) : match &&
-              (item.gtin !== match.mark.gtin ||
-                (match.mark.expiry && item.expires !== match.mark.expiry)) ? (
-              <section>
-                <h1>Данные не совпадают</h1>
-                <p>Срок и предложение не подтверждены.</p>
-              </section>
-            ) : (
-              detail(item)
-            )}
-            <p className="disclaimer">
-              Пример предложения. Реальных выплат нет.
-            </p>
-          </>
-        ) : (
-          <>
-            <h1>Ваши предложения</h1>
-            <button
-              className="btn primary scan-action"
-              onClick={() => {
-                fail("");
-                input("");
-                setScan(true);
-              }}
-            >
-              <ScanLine />
-              Сканировать товар
-            </button>
-            <label className="buyer-search">
-              <Search />
-              <input
-                aria-label="Поиск товара"
-                placeholder="Название товара или GTIN"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-            </label>
-            <p className="disclaimer">
-              Цены после кэшбэка · Демо без реальных выплат
-            </p>
-            {!offers?.length ? (
-              <section>Подходящих товаров нет.</section>
-            ) : (
-              offers.map((o) => (
-                <a
-                  key={o.id}
-                  href={"#customer?batch=" + o.id}
-                  className="card buyer-item"
-                >
-                  <SymbolBox category={o.category} />
-                  <div>
-                    <b>{name(o)}</b>
-                    <small>
-                      {o.pack || "Вес не указан"} · №{o.id}
-                    </small>
-                    <small>{expiry(o)}</small>
-                  </div>
-                  <div>
-                    {o.offer && o.expires && o.days !== null && o.days >= 0 ? (
-                      <>
-                        <b>{rubles(o.offer.price)}</b>
-                        <small>
-                          {+o.offer.saving
-                            ? "−" + rubles(o.offer.saving)
-                            : "Без кэшбэка"}
-                        </small>
-                      </>
-                    ) : (
-                      <small>{o.reason || "Недоступно"}</small>
-                    )}
-                  </div>
-                  <ChevronRight />
-                </a>
-              ))
-            )}
-          </>
-        )}
-      </main>
-      {scan && (
-        <Modal title="Сканирование" close={() => setScan(false)}>
-          <div className="stack">
-            <form
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void check(code);
-              }}
-            >
-              <Field
-                label="Текст кода"
-                value={code}
-                placeholder="(01)GTIN(21)Серия"
-                onChange={(e) => {
-                  input(e.target.value);
-                  fail("");
-                }}
-              />
-              <button className="btn primary" disabled={busy}>
-                {busy ? "Проверяем…" : "Показать предложение"}
+    <div className="storefront">
+      <a
+        className="link separate"
+        target="_blank"
+        rel="noopener"
+        href={location.hash}
+      >
+        Открыть отдельно ↗
+      </a>
+      <div className="customer">
+        <div className="buyer-brand">
+          <a href={home}>
+            <img src="/mark.svg" alt="" width="31" />
+            CenoTakt
+          </a>
+          <span>{store === "demo" ? "Демо" : store}</span>
+        </div>
+        <main hidden={scan}>
+          {error ? (
+            <section role="alert">
+              {error}
+              <button className="btn" onClick={reload}>
+                Повторить
               </button>
-            </form>
-            {data?.example && (
+            </section>
+          ) : !data ? (
+            <p>Загружаем предложения…</p>
+          ) : id !== null ? (
+            <>
+              <a href={home} className="link">
+                <ArrowLeft />
+                Все товары
+              </a>
+              {!item ? (
+                <section>
+                  <h1>Партия не найдена</h1>
+                  <p>Предложение недоступно.</p>
+                </section>
+              ) : (
+                detail(item)
+              )}
+              <p className="disclaimer">
+                Пример предложения. Реальных выплат нет.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1>Ваши предложения</h1>
               <button
-                className="btn"
-                disabled={busy}
+                className="btn primary scan-action"
                 onClick={() => {
-                  input(data.example!);
-                  void check(data.example!);
+                  fail("");
+                  input("");
+                  setScan(true);
                 }}
               >
-                Пример кода
+                <ScanLine />
+                Сканировать товар
               </button>
-            )}
-            <ErrorBox message={failure} />
-            <Preview />
-          </div>
-        </Modal>
-      )}
+              <label className="buyer-search">
+                <Search />
+                <input
+                  aria-label="Поиск товара"
+                  placeholder="Название товара или GTIN"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
+              <p className="disclaimer">
+                Цены после кэшбэка · Демо без реальных выплат
+              </p>
+              {!offers?.length ? (
+                <section>Подходящих товаров нет.</section>
+              ) : (
+                offers.map((o) => (
+                  <a key={o.id} href={link(o.id)} className="card buyer-item">
+                    <SymbolBox category={o.category} />
+                    <div>
+                      <b>{name(o)}</b>
+                      <small>
+                        {o.pack || "Вес не указан"} · №{o.id}
+                      </small>
+                      <small>{expiry(o)}</small>
+                    </div>
+                    <div>
+                      {!o.reason &&
+                      o.offer &&
+                      o.expires &&
+                      o.days !== null &&
+                      o.days >= 0 ? (
+                        <>
+                          <b>{rubles(o.offer.price)}</b>
+                          <small>
+                            {+o.offer.saving
+                              ? "−" + rubles(o.offer.saving)
+                              : "Без кэшбэка"}
+                          </small>
+                        </>
+                      ) : (
+                        <small>{o.reason || "Недоступно"}</small>
+                      )}
+                    </div>
+                    <ChevronRight />
+                  </a>
+                ))
+              )}
+            </>
+          )}
+        </main>
+        {scan && (
+          <Modal
+            title="Сканирование"
+            close={() => {
+              seq.current++;
+              wait(false);
+              setScan(false);
+            }}
+          >
+            <div className="stack">
+              <form
+                className="stack"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void check(code);
+                }}
+              >
+                <Field
+                  label="Текст кода"
+                  disabled={busy}
+                  value={code}
+                  placeholder="(01)GTIN(21)Серия"
+                  onChange={(e) => {
+                    input(e.target.value);
+                    fail("");
+                  }}
+                />
+                <button className="btn primary" disabled={busy}>
+                  {busy ? "Проверяем…" : "Показать предложение"}
+                </button>
+              </form>
+              {data?.example && (
+                <button
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => {
+                    input(data.example!);
+                    void check(data.example!);
+                  }}
+                >
+                  Пример кода
+                </button>
+              )}
+              <ErrorBox message={failure} />
+              {!busy && (
+                <Preview
+                  reset={() => {
+                    input("");
+                    fail("");
+                  }}
+                  onCode={(value) => {
+                    input(value);
+                    void check(value);
+                  }}
+                />
+              )}
+            </div>
+          </Modal>
+        )}
+      </div>
     </div>
   );
 }
