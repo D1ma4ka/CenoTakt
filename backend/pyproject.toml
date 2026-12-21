@@ -3,14 +3,27 @@ name = "cenotakt"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi>=0.120,<1", "pydantic>=2.11,<3", "sqlalchemy>=2.0.40,<2.1",
-  "alembic>=1.16,<2", "uvicorn>=0.35,<1", "python-dotenv>=1.1,<2"
+  "fastapi>=0.120,<1",
+  "pydantic>=2.11,<3",
+  "sqlalchemy>=2.0.40,<2.1",
+  "alembic>=1.16,<2",
+  "uvicorn>=0.35,<1",
+  "python-dotenv>=1.1,<2",
+  "argon2-cffi>=25",
+  "python-multipart>=0.0.20",
+  "openpyxl>=3.1",
+  "pypdfium2>=4.30",
+  "zxing-cpp>=2.3",
+  "pillow>=11",
+  "reportlab>=4",
+  "defusedxml>=0.7",
 ]
 [dependency-groups]
 dev = [
     "pytest>=8.4,<10",
     "ruff>=0.12,<1",
     "httpx2>=2.18.1",
+    "numpy>=2",
 ]
 [tool.pytest.ini_options]
 pythonpath = ["."]
