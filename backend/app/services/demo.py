@@ -50,7 +50,8 @@ GROUPS = [
 
 
 def snapshot(db, day, values):
-    row = db.get(History, day) or History(day=day)
+    sid = db.info["store"]
+    row = db.get(History, (sid, day)) or History(store_id=sid, day=day)
     for k, v in values.items():
         setattr(row, k, int(v * 100) if isinstance(v, D) else v)
     db.add(row)
@@ -68,21 +69,48 @@ def history(db):
             "avoided": D(h.avoided) / 100,
         }
         for h in db.scalars(
-            select(History).order_by(History.day.desc()).limit(30)
+            select(History)
+            .where(History.store_id == db.info["store"])
+            .order_by(History.day.desc())
+            .limit(30)
         ).all()[::-1]
     ]
 
 
-def seed(db, today: date):
+def seed(db, today: date, *, expanded=False):
+    from sqlalchemy import select
+
+    from app.models.tables import Receipt, Shop
+
+    if db.info.get("store", 1) != 1:
+        raise ValueError("Только для демомагазина")
+    db.info["store"] = 1
+    if not db.get(Shop, 1):
+        db.add(Shop(id=1, name="Демомагазин", address="Локальный пример", slug="demo"))
+        db.flush()
     rng = Random(1701)
     plan = Plan()
-    for table in (Movement, Link, Batch, Product, Log, State, History, Saved):
-        db.execute(delete(table))
-    db.add(State(id=1, plan=plan.model_dump(mode="json")))
+    for table in (Receipt, Movement, Link, Log, History, Saved):
+        db.execute(delete(table).where(table.store_id == 1))
+    db.execute(
+        delete(Batch).where(
+            Batch.product_id.in_(select(Product.id).where(Product.store_id == 1))
+        )
+    )
+    db.execute(delete(Product).where(Product.store_id == 1))
+    db.execute(delete(State).where(State.id == 1))
+    db.add(
+        State(
+            id=1,
+            pricing_mode="auto" if expanded else "rules",
+            plan=plan.model_dump(mode="json"),
+        )
+    )
     for i in range(60):
         category, producer, start, names = GROUPS[i % 6]
         body = f"02000000{i + 1:05d}"
         p = Product(
+            store_id=1,
             name=names.split("|")[i // 6],
             producer=producer,
             category=category,
@@ -120,13 +148,6 @@ def seed(db, today: date):
                 }
             )
         snapshot(db, today - timedelta(days=offset), totals(basket))
-    from app.modules.products.catalog import render
-
-    snapshot(
-        db,
-        today,
-        totals(active([render(p, plan, today) for p in db.scalars(select(Product))])),
-    )
     for model, name in [
         ("linear", "Мягкое снижение"),
         ("step", "Последние четыре дня"),
@@ -138,7 +159,7 @@ def seed(db, today: date):
             quantity=50,
             days=10,
         )
-        db.add(Saved(name=name, experiment=x.model_dump(mode="json")))
+        db.add(Saved(store_id=1, name=name, experiment=x.model_dump(mode="json")))
     for i, message in enumerate(
         [
             "Загружен демокаталог",
@@ -147,8 +168,21 @@ def seed(db, today: date):
             "Обновлены цены партий",
         ]
     ):
-        db.add(Log(message=message, at=datetime.now() - timedelta(seconds=3 - i)))
+        db.add(
+            Log(
+                store_id=1,
+                message=message,
+                at=datetime.now() - timedelta(seconds=3 - i),
+            )
+        )
     from app.services.movements import initialize
 
     initialize(db, today, GROUPS)
+    if expanded:
+        from app.services.assortment import extend
+
+        extend(db, today)
+    from app.services.offers import catalog
+
+    snapshot(db, today, totals(active(catalog(db, plan, today))))
     db.commit()

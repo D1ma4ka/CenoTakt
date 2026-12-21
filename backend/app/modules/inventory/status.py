@@ -21,13 +21,16 @@ def status(days: int, quantity: int) -> str:
     return "Истекает" if days <= SOON_DAYS else "В наличии"
 
 
-def annotate(db, items, today):
+def observations(db, today):
     start = today - timedelta(days=OBSERVATION_DAYS)
     coverage = defaultdict(set)
     sales = defaultdict(int)
     for row in db.scalars(
         select(Movement).where(
-            Movement.batch_id.is_not(None), Movement.day >= start, Movement.day < today
+            Movement.store_id == db.info.get("store", 1),
+            Movement.batch_id.is_not(None),
+            Movement.day >= start,
+            Movement.day < today,
         )
     ):
         if row.kind == "observed":
@@ -36,6 +39,12 @@ def annotate(db, items, today):
             sales[row.batch_id] += row.quantity
         elif row.kind == "cancel":
             sales[row.batch_id] -= row.quantity
+    return coverage, sales
+
+
+def annotate(db, items, today, evidence=None):
+    start = today - timedelta(days=OBSERVATION_DAYS)
+    coverage, sales = evidence or observations(db, today)
     for p in items:
         for b in p["batches"]:
             key = b["id"]

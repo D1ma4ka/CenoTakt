@@ -1,4 +1,5 @@
 from alembic import context
+
 from app.core.database import engine
 from app.models.tables import Base
 

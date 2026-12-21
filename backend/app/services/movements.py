@@ -17,7 +17,9 @@ def initialize(db, today, groups):
         return
     plan = Plan()
     rng = Random(471)
-    products = {p.gtin: p for p in db.scalars(select(Product))}
+    products = {
+        p.gtin: p for p in db.scalars(select(Product).where(Product.store_id == 1))
+    }
     demo = []
     for i in range(60):
         category, producer, start, names = groups[i % 6]
@@ -37,7 +39,7 @@ def initialize(db, today, groups):
                 else ["200 г", "120 г", "400 г", "500 г", "250 г", "500 мл"][i % 6]
             )
         if i == 0 and p.batches and not db.get(Link, p.gtin + ":SHOW01"):
-            db.add(Link(code=p.gtin + ":SHOW01", batch_id=p.batches[0].id))
+            db.add(Link(store_id=1, code=p.gtin + ":SHOW01", batch_id=p.batches[0].id))
         demo.append((p, start))
 
     def add(day, kind, p=None, lot="", qty=0, base=0, cost=None, days=0, batch=None):
@@ -54,6 +56,7 @@ def initialize(db, today, groups):
             }
         db.add(
             Movement(
+                store_id=1,
                 day=day,
                 kind=kind,
                 batch_id=batch,
