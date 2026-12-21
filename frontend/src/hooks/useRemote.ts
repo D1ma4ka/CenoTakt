@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "../services/api";
+import { api, ApiError } from "../services/api";
 
 // Последний запрос выигрывает даже при быстром переключении периодов.
 export function useRemote<T>(path: string, live = false) {
@@ -12,11 +12,14 @@ export function useRemote<T>(path: string, live = false) {
     try {
       const data = await api<T>(path);
       if (n === seq.current) set({ path, data });
-    } catch {
+    } catch (e) {
       if (n === seq.current)
         set({
           path,
-          error: "Не удалось получить данные. Проверьте соединение с сервером.",
+          error:
+            e instanceof ApiError
+              ? e.message
+              : "Не удалось получить данные. Проверьте соединение с сервером.",
         });
     }
   }, [path]);

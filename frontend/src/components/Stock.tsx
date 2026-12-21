@@ -1,4 +1,4 @@
-import { dateLabel, rubles } from "../hooks/useApp";
+import { useApp, dateLabel, rubles } from "../hooks/useApp";
 import type { Lot, Product } from "../types";
 
 export function units(p: Product) {
@@ -27,8 +27,9 @@ export function Expiration({ b }: { b: Lot }) {
   );
 }
 export function Offer({ b }: { b: Lot }) {
+  const { storefront } = useApp();
   return b.offer ? (
-    <a className="offer-link" href={"#customer?batch=" + b.id}>
+    <a className="offer-link" href={storefront + "&batch=" + b.id}>
       <b>{rubles(b.offer.price)}</b>
       <small>{+b.offer.saving ? "Экономия " + saving(b) : "Без кэшбэка"}</small>
     </a>

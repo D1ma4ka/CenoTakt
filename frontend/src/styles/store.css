@@ -513,3 +513,46 @@
 .ledger-grid p {
   margin: 0;
 }
+main.access {
+  max-width: 430px;
+  padding-top: min(10vh, 90px);
+}
+.access .brand {
+  justify-content: center;
+}
+.local,
+.access,
+.customer {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1161px) {
+  .kpis.counts {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (min-width: 936px) and (max-width: 1160px) {
+  .kpis.counts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  header .badge.demo {
+    display: none;
+  }
+  header {
+    gap: 10px;
+  }
+}
+.advice {
+  max-width: 34em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  background: var(--mint);
+  border-radius: 10px;
+}
+.stock summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-top: 5px;
+}

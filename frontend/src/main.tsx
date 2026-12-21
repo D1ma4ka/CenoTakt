@@ -30,11 +30,12 @@ import { Catalog } from "./pages/Catalog";
 import { Lab } from "./pages/Lab";
 import { Scanner } from "./pages/Scanner";
 import { Integrations, Preferences } from "./pages/System";
-import type { Overview } from "./types";
+import { Access } from "./pages/Access";
+import type { Overview, Session } from "./types";
 
 const pages = [
   ["overview", "Обзор", LayoutDashboard],
-  ["catalog", "Остатки", Package],
+  ["catalog", "Ассортимент", Package],
   ["analytics", "Аналитика", ChartNoAxesCombined],
   ["pricing", "Конструктор", SlidersHorizontal],
   ["simulator", "Симулятор", FlaskConical],
@@ -55,9 +56,25 @@ function App() {
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
-  return customer ? <Customer /> : <Admin />;
+  return customer ? (
+    <Customer />
+  ) : (
+    <Access>
+      {(session, logout) => (
+        <Admin key={session.store.id} session={session} logout={logout} />
+      )}
+    </Access>
+  );
 }
-function Admin() {
+function Admin({
+  session,
+  logout,
+}: {
+  session: Session;
+  logout: () => Promise<void>;
+}) {
+  const storefront =
+    "#customer?store=" + encodeURIComponent(session.store.slug);
   const { data, error, reload } = useRemote<Overview>("overview", true);
   const [msg, notify] = useState("");
   const [route, setRoute] = useState(location.hash.slice(1)),
@@ -115,6 +132,7 @@ function Admin() {
     <Context.Provider
       value={{
         data,
+        storefront,
         reload,
         dark,
         theme,
@@ -152,7 +170,7 @@ function Admin() {
               )}
               <a
                 className={(path || "overview") === key ? "active" : ""}
-                href={"#" + key}
+                href={key === "customer" ? storefront : "#" + key}
                 onClick={() => setMenu(false)}
               >
                 <Icon />
@@ -165,10 +183,9 @@ function Admin() {
         <div className="local">
           <Database />
           <div>
-            Локальная база
+            {session.store.name}
             <small>
-              <i /> {Object.keys(data.integrations)[1]?.split(" · ")[1]} ·
-              v0.1.0
+              {session.login} · {session.store.address}
             </small>
           </div>
         </div>
@@ -210,6 +227,9 @@ function Admin() {
           <a className="avatar" href="#settings" title="Настройки">
             CT
           </a>
+          <button className="link" onClick={logout}>
+            Выйти
+          </button>
         </header>
         <main key={route}>
           {error && (

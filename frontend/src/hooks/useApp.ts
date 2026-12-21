@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import type { Overview } from "../types";
 export const Context = createContext<{
   data: Overview;
+  storefront: string;
   reload: () => Promise<void>;
   dark: boolean;
   theme: () => void;

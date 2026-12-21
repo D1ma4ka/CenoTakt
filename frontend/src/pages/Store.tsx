@@ -6,7 +6,7 @@ import {
   Clock3,
   Layers3,
   Package,
-  Tags,
+  Timer,
   TrendingUp,
   TriangleAlert,
 } from "lucide-react";
@@ -22,7 +22,7 @@ import {
 import { useApp, dateLabel, rubles } from "../hooks/useApp";
 import { useRemote } from "../hooks/useRemote";
 import { Page, SymbolBox } from "../components/ui";
-import { Expiration, Offer, units } from "../components/Stock";
+import { Expiration, Offer } from "../components/Stock";
 import type { Report } from "../types";
 
 function Finance() {
@@ -38,6 +38,7 @@ function Finance() {
       <div className="between report-heading">
         <div>
           <h2>Продажи и списания</h2>
+          <small>Модельные показатели</small>
           {data && (
             <p>
               {dateLabel(data.start, "long", true)} —{" "}
@@ -291,7 +292,7 @@ function Finance() {
 
 export function Store() {
   const {
-    data: { products, today, soon, observation },
+    data: { products, today, soon, observation, counts, pricing_mode },
   } = useApp();
   const lots = products.flatMap((p) => p.batches.map((b) => ({ p, b })));
   const near = lots
@@ -299,56 +300,67 @@ export function Store() {
     .sort((a, b) => a.b.days - b.b.days || b.b.quantity - a.b.quantity);
   const available = lots.filter((l) => l.b.offer);
   const known = available.filter(({ b }) => b.risk !== null);
-  const total = products.reduce((sum, p) => sum + units(p), 0);
+
   const cards = [
     {
       name: "Товары",
-      value: products.length,
+      href: "#catalog?view=skus",
+      value: counts.skus,
       Icon: Package,
       tone: "green",
       sub: "Уникальные позиции",
     },
     {
       name: "Остаток, шт.",
-      value: total.toLocaleString("ru"),
+      href: "#catalog?status=С остатком&sort=По остатку",
+      value: counts.units.toLocaleString("ru"),
       Icon: Boxes,
       tone: "blue",
       sub: "Включая просроченные",
     },
     {
       name: "Партии",
-      value: lots.length,
+      href: "#catalog?status=Все партии",
+      value: counts.batches,
       Icon: Layers3,
       tone: "violet",
       sub: "В продаже · " + available.length,
     },
     {
-      name: "С кэшбэком",
-      value: available.filter(({ b }) => Number(b.offer?.saving) > 0).length,
-      Icon: Tags,
-      tone: "green",
-      sub: "Партий с предложением",
+      name: "Скоро истекает",
+      href: "#catalog?status=Скоро истекает срок",
+      value: counts.expiring_batches,
+      Icon: Timer,
+      tone: "orange",
+      sub: "Партий с остатком",
+    },
+    {
+      name: "Просрочено",
+      href: "#catalog?status=Просрочено",
+      value: counts.expired_batches,
+      Icon: TriangleAlert,
+      tone: "red",
+      sub: "Партий с остатком",
     },
   ];
   return (
     <>
       <Page
         title="Кабинет магазина"
-        description="Предложения рассчитываются автоматически"
+        description={
+          pricing_mode === "auto"
+            ? "Предложения рассчитываются автоматически"
+            : "Действуют правила конструктора"
+        }
       >
         <div className="date">
           <CalendarDays />
           {dateLabel(today, "long", true)}
         </div>
       </Page>
-      <div className="kpis">
-        {cards.map(({ name, value, Icon, tone, sub }) => (
-          <a
-            href={
-              name === "С кэшбэком" ? "#catalog?status=С кэшбэком" : "#catalog"
-            }
-            key={name}
-          >
+      <div className="kpis counts">
+        {cards.map(({ name, value, Icon, tone, sub, href }) => (
+          <a href={href} key={name}>
             <section className="stock-card">
               <div className="between">
                 <div>

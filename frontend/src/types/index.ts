@@ -1,6 +1,7 @@
 export type Amount = string | number;
 export type Quote = { price: Amount; saving: Amount; explanation: string };
 export type Lot = {
+  recommendation: Recommendation;
   id: number;
   made: string;
   expires: string;
@@ -81,6 +82,14 @@ export type Snapshot = {
   avoided: number;
 };
 export type Overview = {
+  pricing_mode: Mode;
+  counts: {
+    skus: number;
+    batches: number;
+    units: number;
+    expiring_batches: number;
+    expired_batches: number;
+  };
   today: string;
   observation: number;
   soon: number;
@@ -140,3 +149,13 @@ export type Report = Period & {
   uplift: number;
   series: Period[];
 };
+export type Session = {
+  store: { id: number; name: string; address: string; slug: string };
+  login: string;
+  csrf_token: string;
+};
+export type Mode = "auto" | "rules";
+export type Recommendation = { model: string; reasons: string[] } & (
+  | { status: "unavailable"; price: null; saving: null }
+  | { status: "ok" | "fallback"; price: string; saving: string }
+);

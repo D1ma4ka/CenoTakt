@@ -42,7 +42,7 @@ function exportCSV(a: Simulation, b: Simulation) {
 }
 export function Lab({ simulator }: { simulator: boolean }) {
   const {
-      data: { products, plan, defaults, models, scenarios },
+      data: { products, plan, defaults, models, scenarios, pricing_mode },
       reload,
       notify,
     } = useApp(),
@@ -108,13 +108,21 @@ export function Lab({ simulator }: { simulator: boolean }) {
   }
   async function apply() {
     if (
-      !confirm("Пересчитать предложения всех доступных партий по правилам A?")
+      !confirm(
+        pricing_mode === "auto"
+          ? "Сохранить правила для ручного режима? Пока включён автоматический расчёт, предложения не изменятся."
+          : "Пересчитать предложения всех доступных партий по правилам A?",
+      )
     )
       return;
     try {
       await api("pricing", "PUT", x.plan);
       await reload();
-      notify("Правила применены");
+      notify(
+        pricing_mode === "auto"
+          ? "Правила сохранены · включён автоматический расчёт"
+          : "Правила применены",
+      );
     } catch (e) {
       fail(e instanceof Error ? e.message : "Ошибка запроса");
     }
@@ -142,7 +150,9 @@ export function Lab({ simulator }: { simulator: boolean }) {
             </button>
           ) : (
             <button className="btn primary" disabled={!pair} onClick={apply}>
-              Применить к каталогу
+              {pricing_mode === "auto"
+                ? "Сохранить правила"
+                : "Применить к каталогу"}
             </button>
           )}
         </div>
