@@ -1,4 +1,4 @@
-P3_BACKEND_READY=0
+P3_BACKEND_READY=1
 
 # Передача серверной части P3
 
