@@ -154,3 +154,88 @@ test("У 520 позиций ограничено число строк", async (
   await page.getByLabel("Поиск", { exact: true }).fill("Позиция 519");
   await expect(page.locator(".group-row")).toHaveCount(1);
 });
+test("Проверка строк, дубли, повтор подтверждения после обрыва", async ({
+  page,
+}) => {
+  const state = await cabinet(page);
+  let previews = 0,
+    commits = 0;
+  const row = {
+    row: 2,
+    name: "Молоко",
+    gtin: product.gtin,
+    category: product.category,
+    expires: "2026-12-24",
+    lot: "Л-1",
+    quantity: 7,
+    codes_count: 7,
+  };
+  await page.route("**/api/v1/imports/*", async (route) => {
+    const req = route.request();
+    expect(req.headers()["x-csrf-token"]).toBe(session.csrf_token);
+    if (req.url().endsWith("preview")) {
+      expect(req.headers()["content-type"]).toContain("multipart/form-data");
+      expect(req.postDataBuffer()?.toString()).toContain('name="file"');
+      previews++;
+      const invalid = previews === 1;
+      return route.fulfill({
+        json: {
+          preview_id: String(previews),
+          can_commit: !invalid,
+          rows: [
+            {
+              ...row,
+              status: invalid ? "error" : "ok",
+              issues: invalid ? ["Неверный срок"] : [],
+            },
+            { ...row, row: 3, status: "duplicate", issues: ["Повтор партии"] },
+          ],
+        },
+      });
+    }
+    expect(req.postDataJSON()).toEqual({ preview_id: "2" });
+    commits++;
+    if (commits === 1) {
+      state.products.push({ ...product, id: 2, name: "Кефир" });
+      return route.abort();
+    }
+    return route.fulfill({
+      json: {
+        import_id: 7,
+        created_skus: 1,
+        created_batches: 1,
+        added_units: 7,
+        duplicates: 1,
+        replayed: true,
+      },
+    });
+  });
+  await page.goto("/#catalog");
+  await page.getByText("Приёмка").click();
+  const upload = page.getByLabel("Накладная", { exact: true });
+  const confirm = btn(page, "Подтвердить приёмку");
+  await upload.setInputFiles({
+    name: "test.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("synthetic"),
+  });
+  await expect(page.getByText("Неверный срок")).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  await upload.setInputFiles({
+    name: "test.xlsx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from("synthetic"),
+  });
+  await expect(confirm).toBeEnabled();
+  await expect(page.getByText("Повтор партии")).toBeVisible();
+  expect(commits).toBe(0);
+  await confirm.click();
+  await expect(page.getByRole("alert")).toContainText("Повторите");
+  await confirm.click();
+  await expect(page.getByRole("status")).toContainText("уже учтена");
+  await expect(confirm).toHaveCount(0);
+  await page.getByText("К ассортименту").click();
+  await expect(page.locator(".stock")).toContainText("Кефир");
+  expect(commits).toBe(2);
+});

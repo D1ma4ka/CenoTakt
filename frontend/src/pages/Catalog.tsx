@@ -121,10 +121,15 @@ export function Catalog({ query }: { query: URLSearchParams }) {
           rows.flatMap((p) => p.batches.filter(filters[status])).length
         }
       >
-        <button className="btn primary" onClick={() => edit(true)}>
-          <Plus />
-          Добавить товар
-        </button>
+        <div className="row flex-wrap">
+          <a className="btn" href="#receiving">
+            Приёмка
+          </a>
+          <button className="btn primary" onClick={() => edit(true)}>
+            <Plus />
+            Добавить товар
+          </button>
+        </div>
       </Page>
       <Pricing />
       <section className="stack no-pad">

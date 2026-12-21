@@ -31,6 +31,7 @@ import { Lab } from "./pages/Lab";
 import { Scanner } from "./pages/Scanner";
 import { Integrations, Preferences } from "./pages/System";
 import { Access } from "./pages/Access";
+import { Receiving } from "./pages/Receiving";
 import type { Overview, Session } from "./types";
 
 const pages = [
@@ -237,7 +238,9 @@ function Admin({
               {error} Повторить
             </button>
           )}
-          {path === "catalog" ? (
+          {path === "receiving" ? (
+            <Receiving />
+          ) : path === "catalog" ? (
             <Catalog query={query} />
           ) : path === "pricing" || path === "simulator" ? (
             <Lab simulator={path === "simulator"} />
