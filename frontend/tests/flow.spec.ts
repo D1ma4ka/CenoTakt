@@ -182,6 +182,12 @@ test("prepare · прогноз, история, сравнение и сумм�
   await section.locator("a").first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".batch-forecast").first()).toBeVisible();
+  const focus = [...mlp].sort(
+    (a, b) => +b.forecast!.waste - +a.forecast!.waste || a.days - b.days,
+  )[0];
+  await expect(dialog.locator(".without-cashback").first()).toContainText(
+    money(+focus!.forecast!.without_cashback!.profit),
+  );
   await dialog.getByText("История рекомендаций").first().click();
   await expect(dialog.locator(".advice-entries")).toContainText("На витрине");
   await shot(page, "stage5-history");

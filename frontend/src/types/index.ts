@@ -1,6 +1,7 @@
 export type Amount = string | number;
 export type Quote = { price: Amount; saving: Amount; explanation: string };
 export type Forecast = {
+  without_cashback?: { sales: string; profit: string };
   sales: string;
   sales_p10: string;
   sales_p90: string;

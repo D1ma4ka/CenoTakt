@@ -87,13 +87,13 @@ export function Advice({ batch }: { batch: Lot }) {
                 (calc.fallback_reason || "")}
           </small>
           <small>
-            Лимит кэшбэка {Number(calc.cap).toLocaleString("ru")}% · Минимальная
-            стоимость {rubles(calc.floor)}
+            Лимит кэшбэка {Number(calc.cap).toLocaleString("ru")}% · Нижняя
+            граница плана {rubles(calc.floor)}
           </small>
-          {calc.sales_today != null && (
+          {calc.sales_today != null && calc.feedback != null && (
             <small>
-              С открытия продано {calc.sales_today} шт. по товару к {calc.hour}{" "}
-              ч.
+              К {String(calc.hour).padStart(2, "0")}:00 продано{" "}
+              {calc.sales_today} шт. по всем партиям товара.
             </small>
           )}
         </>
@@ -151,7 +151,7 @@ function Changes({ batch }: { batch: Lot }) {
                 <b>
                   {saving === null
                     ? "Недоступно"
-                    : "На витрине " + rubles(saving)}
+                    : "На витрине кэшбэк " + rubles(saving)}
                 </b>
               </div>
               <div>

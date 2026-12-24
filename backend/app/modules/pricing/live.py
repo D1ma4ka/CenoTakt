@@ -151,6 +151,7 @@ def recommend(
         ctx, feedback = adjust(ctx, factor, observations.today, expected)
     plans = pricing.optimize(ctx, factor, keep_scenarios=True)
     best, prices = best_plan(lots, plans)
+    baseline = plans.index((0,) * len(lots))
     result = []
     for j, (lot, price) in enumerate(zip(lots, prices, strict=True)):
         estimates = forecast(
@@ -160,6 +161,14 @@ def recommend(
             plans.scenarios[best, j],
             market.return_rate,
         )
+        # Одна общая альтернатива для всех конкурирующих партий товара.
+        units = D(str(plans.sales[baseline, j]))
+        estimates["without_cashback"] = {
+            "sales": money(units),
+            "profit": money(
+                lot.base * units * (1 - market.return_rate) - lot.cost * lot.stock
+            ),
+        }
         reasons = [
             f"Остаток {lot.stock} шт., прогноз продаж {estimates['sales']} шт.",
             "Совместный расчёт двух партий"

@@ -132,6 +132,7 @@ def assess(x: Evidence, strength: int = 90, *, with_forecast: bool = True):
     samples = scenarios(price)
     sales = sum(samples) / len(samples)
     deciles = quantiles(samples, n=10, method="inclusive")
+    baseline = sum(scenarios(x.base)) / len(samples)
     return advice, {
         "sales": money(sales),
         "sales_p10": money(deciles[0]),
@@ -139,4 +140,8 @@ def assess(x: Evidence, strength: int = 90, *, with_forecast: bool = True):
         "waste": money(D(x.stock) - sales),
         "cashback": money((x.base - price) * sales),
         "profit": money(price * sales - x.cost * x.stock),
+        "without_cashback": {
+            "sales": money(baseline),
+            "profit": money(x.base * baseline - x.cost * x.stock),
+        },
     }

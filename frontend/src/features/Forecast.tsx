@@ -71,6 +71,13 @@ export function BatchForecast({ batch }: { batch: Lot }) {
           Расходы на кэшбэк<b>{rubles(f.cashback)}</b>
         </div>
       </div>
+      {f.without_cashback && (
+        <p className="without-cashback">
+          Без кэшбэка на этот товар ожидаемые продажи партии —{" "}
+          {units(f.without_cashback.sales)}, прибыль —{" "}
+          {rubles(f.without_cashback.profit)}.
+        </p>
+      )}
     </div>
   );
 }
@@ -186,7 +193,7 @@ export function ForecastPanel() {
               </div>
               <Range f={f} stock={b.quantity} />
               <div className="forecast-loss">
-                Спишется <b>{units(f.waste)}</b>
+                Списания <b>{units(f.waste)}</b>
               </div>
               <ArrowRight />
             </a>

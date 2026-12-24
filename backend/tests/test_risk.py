@@ -45,6 +45,8 @@ def test_forecast_uses_only_observed_pace_and_same_recommendation():
     assert advice == recommend(lot)
     assert 0 < f["sales_p10"] <= f["sales"] <= f["sales_p90"] <= lot.stock
     assert f["sales"] + f["waste"] == lot.stock
+    baseline = assess(replace(lot, cap=D(0)))[1]
+    assert f["without_cashback"] == {k: baseline[k] for k in ("sales", "profit")}
     assert assess(replace(lot, sold=None))[1] is None
     assert assess(replace(lot, stock=0))[1] is None
     zero = assess(replace(lot, sold=0))[1]

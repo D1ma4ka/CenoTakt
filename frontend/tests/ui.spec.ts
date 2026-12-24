@@ -336,7 +336,18 @@ test("Повторный ввод, отказ камеры и неизвестн
 });
 for (const theme of ["light", "dark"])
   test("Экран и телефон · " + theme, async ({ page }) => {
-    await cabinet(page);
+    const state = await cabinet(page);
+    state.products = [structuredClone(product)];
+    state.products[0].batches[0].risk_forecast = {
+      sales: "0.00",
+      sales_p10: "0.00",
+      sales_p90: "0.00",
+      waste: "7.00",
+      cashback: "0.00",
+      profit: "-294.00",
+      without_cashback: { sales: "0.00", profit: "-294.00" },
+    };
+    state.mode = "rules";
     await page.route("**/api/v1/customer*", (route) =>
       route.fulfill({ json: { offers: [offer], example: null } }),
     );
@@ -360,6 +371,22 @@ for (const theme of ["light", "dark"])
           ),
           key + width,
         ).toBe(true);
+        if (key === "overview") {
+          await expect(page.locator(".forecast-panel")).toContainText(
+            "предварительным рекомендациям",
+          );
+          await expect(page.locator(".forecast-metrics")).toContainText(
+            "-294,00 ₽",
+          );
+          await expect(btn(page, "MLP · 0")).toBeDisabled();
+          await expect(btn(page, "По темпу · 1")).toHaveAttribute(
+            "aria-pressed",
+            "true",
+          );
+          await expect(page.locator(".forecast-range")).toContainText(
+            "0–0 шт.",
+          );
+        }
         if (key.startsWith("customer")) {
           await expect(page.locator("aside")).toHaveCount(0);
           expect(

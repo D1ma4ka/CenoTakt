@@ -206,7 +206,12 @@ def test_restricted_plan_manual_and_two_batches(store, monkeypatch):
         assert D(b["offer"]["price"]) >= 110 and D(b["percent"]) <= D("12.50")
         assert D(b["offer"]["price"]) + D(b["offer"]["saving"]) == D(b["base"])
     assert c.put("pricing", json={"cap": 0}).is_success
-    assert all(D(b["offer"]["saving"]) == 0 for b in c.get(path).json()["batches"])
+    control = c.get(path).json()["batches"]
+    assert all(D(b["offer"]["saving"]) == 0 for b in control)
+    for row, plain in zip(rows, control, strict=True):
+        assert row["forecast"]["without_cashback"] == {
+            k: plain["forecast"][k] for k in ("sales", "profit")
+        }
     assert c.put("pricing/mode", json={"pricing_mode": "rules"}).is_success
     assert c.put(
         "pricing", json={"rules": [{"model": "percent", "params": {"rate": 7}}]}
