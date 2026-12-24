@@ -36,16 +36,20 @@ def _rate(rec, base):
     return int(rate)
 
 
-def score(episode, ledger, recommendations, decisions):
+def score(episode, ledger, recommendations, decisions, *, plans=None):
     n = len(episode.supplies)
     base = int(episode.supplies[0].lot.base)
     stock = sum(s.lot.stock for s in episode.supplies)
     indices = {"base": 0, "fixed": ledger.index([FIXED] * n), "oracle": ledger.best}
     for model, records in recommendations.items():
         indices[model] = ledger.index([_rate(rec, base) for rec in records])
+    for model, rates in (plans or {}).items():
+        if model in indices or len(rates) != n:
+            raise ValueError("Некорректный дополнительный план")
+        indices[model] = ledger.index(rates)
     rows = {}
     optimal = ledger.rates[ledger.best]
-    for name in STRATEGIES:
+    for name in (*STRATEGIES, *(plans or {})):
         idx = indices[name]
         selected = ledger.rates[idx]
         missing = [False] * n

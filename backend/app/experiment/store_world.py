@@ -53,7 +53,12 @@ def _activity(day, summer):
 def generate(split: str, index: int) -> tuple[Episode, Streams]:
     if split not in SPLITS or index < 0:
         raise ValueError("Нужны dev или validation и неотрицательный номер")
-    rng, future = (np.random.default_rng([SPLITS[split], index, k]) for k in (0, 1))
+    return draw(SPLITS[split], index)
+
+
+def draw(seed: int, index: int) -> tuple[Episode, Streams]:
+    """Независимая траектория. Сиды прежних опытов остаются в SPLITS."""
+    rng, future = (np.random.default_rng([seed, index, k]) for k in (0, 1))
     label, typical, summer, sensitivity = CATEGORIES[rng.integers(len(CATEGORIES))]
     today = date(2027, 1, 1) + DAY * int(rng.integers(365))
     hour = int(rng.choice(HOURS))

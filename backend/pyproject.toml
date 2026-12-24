@@ -28,6 +28,8 @@ dev = [
 ml = [
     "catboost>=1.2.8,<2",
     "numpy>=2",
+    "pandas>=2.2,<4",
+    "pyarrow>=18,<25",
     "scikit-learn>=1.7,<2",
 ]
 [tool.pytest.ini_options]
