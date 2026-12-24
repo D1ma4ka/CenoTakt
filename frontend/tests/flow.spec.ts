@@ -139,6 +139,99 @@ test("prepare · остатки, предупреждения и интерва�
   await btn(page, "Просрочено").click();
   await expect(page.locator(".stock tbody")).toContainText("Недоступно");
 });
+test("prepare · прогноз, история, сравнение и суммы на телефоне", async ({
+  page,
+}) => {
+  test.setTimeout(50000);
+  await visit(page, "overview");
+  const section = page.locator(".forecast-panel");
+  await expect(section).toContainText("Демоданные");
+  const products: Product[] = await (
+    await page.request.get("/api/v1/products")
+  ).json();
+  const mlp = products.flatMap((p) => p.batches).filter((b) => b.forecast);
+  const pace = products
+    .flatMap((p) => p.batches)
+    .filter((b) => b.risk_forecast);
+  expect(mlp.length).toBeGreaterThan(3);
+  const money = (s: number) =>
+    s.toLocaleString("ru-RU", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) + " ₽";
+  const total =
+    mlp.reduce((sum, b) => sum + Math.round(+b.forecast!.profit * 100), 0) /
+    100;
+  await expect(section.locator(".forecast-metrics strong").nth(2)).toHaveText(
+    money(total),
+  );
+  await expect(section.locator(".interval")).toHaveCount(3);
+  const first = await section.locator("a").first().getAttribute("href");
+  await btn(page, "Следующие партии").click();
+  await expect(section.locator("a").first()).not.toHaveAttribute(
+    "href",
+    first!,
+  );
+  await btn(page, "По темпу · " + pace.length).click();
+  await expect(section).toContainText(
+    "Партий в расчёте " + pace.length + " из",
+  );
+  await btn(page, "MLP · " + mlp.length).click();
+  await expect(section.locator("a").first()).toHaveAttribute("href", first!);
+  await shot(page, "stage5-forecast");
+  await section.locator("a").first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".batch-forecast").first()).toBeVisible();
+  await dialog.getByText("История рекомендаций").first().click();
+  await expect(dialog.locator(".advice-entries")).toContainText("На витрине");
+  await shot(page, "stage5-history");
+  await visit(page, "analytics");
+  const comparison = page.locator(".comparisons");
+  await expect(comparison.locator("tbody tr")).toHaveCount(3);
+  await expect(comparison).toContainText("949");
+  await comparison.scrollIntoViewIfNeeded();
+  await shot(page, "stage5-offers");
+  await btn(page, "Модели").click();
+  await expect(comparison.locator("tbody tr")).toHaveCount(6);
+  await expect(comparison).toContainText("76,83%");
+  await page.getByLabel("Группа эксперимента").selectOption("high");
+  await expect(comparison).toContainText("2 740");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(comparison).toBeVisible();
+  expect(
+    await comparison
+      .locator(".scroll")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBeTruthy();
+  await visit(page, "overview");
+  await expect(section).toContainText("Демоданные");
+  await section.scrollIntoViewIfNeeded();
+  await shot(page, "stage5-mobile");
+  await visit(page, "customer");
+  const card = page.locator(".buyer-item").first();
+  await expect(card).toContainText("На кассе");
+  await shot(page, "stage5-buyer");
+  const href = await card.getAttribute("href");
+  const id = Number(new URLSearchParams(href!.split("?")[1]).get("batch"));
+  const lot = products.flatMap((p) => p.batches).find((b) => b.id === id)!;
+  await card.click();
+  await expect(page.locator(".payment b").first()).toHaveText(money(+lot.base));
+  await expect(page.locator(".payment b").last()).toHaveText(
+    money(+lot.offer!.saving),
+  );
+  await expect(page.locator(".ticket-price strong")).toHaveText(
+    money(+lot.offer!.price),
+  );
+  await expect(page.locator(".payment")).toBeInViewport();
+  await visit(page, "integrations");
+  const docs = page.waitForEvent("popup");
+  await page.getByText("Открыть документацию").click();
+  const schema = await docs;
+  await expect(schema.locator(".swagger-ui")).toContainText(
+    "/api/v1/integrations/loyalty/quote",
+  );
+  await schema.close();
+});
 test("prepare · создание и изменение", async ({ page }) => {
   await visit(page, "catalog");
   await btn(page, "Добавить товар").click();

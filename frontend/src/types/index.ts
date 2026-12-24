@@ -1,6 +1,27 @@
 export type Amount = string | number;
 export type Quote = { price: Amount; saving: Amount; explanation: string };
+export type Forecast = {
+  sales: string;
+  sales_p10: string;
+  sales_p90: string;
+  profit: string;
+  waste: string;
+  cashback: string;
+};
 export type Lot = {
+  forecast?: Forecast | null;
+  risk_forecast?: Forecast | null;
+  calculation?: {
+    source: "synthetic" | "store" | "movements" | "fallback";
+    fallback_reason?: string;
+    sales_today?: number | null;
+    history_days?: number;
+    hour?: number;
+    feedback?: number | null;
+    cap: string;
+    floor: string;
+    ceiling: string;
+  };
   lot?: string | null;
   recommendation: Recommendation;
   id: number;
@@ -160,3 +181,15 @@ export type Recommendation = { model: string; reasons: string[] } & (
   | { status: "unavailable"; price: null; saving: null }
   | { status: "ok" | "fallback"; price: string; saving: string }
 );
+
+export type AdviceEntry = {
+  id: number;
+  at: string;
+  gtin: string;
+  mode: Mode;
+  applied_saving: string | null;
+  recommendation: Recommendation;
+  base: string;
+  quantity: number;
+  fallback_reason: string | null;
+};

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useApp, useRub, dateLabel } from "../hooks/useApp";
 import { Page } from "../components/ui";
+import { Comparisons } from "../features/Comparisons";
 import { Lines, Bars, Spark } from "../components/Charts";
 const segments = [
   ["Более 7 дней", "#08ad84"],
@@ -150,6 +151,7 @@ export function Dashboard() {
           </section>
         ))}
       </div>
+      <Comparisons />
       <div className="split">
         <section>
           <div className="between">
@@ -199,7 +201,7 @@ export function Dashboard() {
             />
           </section>
           <section>
-            <h2>Сравнение моделей</h2>
+            <h2>Правила конструктора</h2>
             <p>Оценка кэшбэка за весь остаток с исходными параметрами</p>
             <Bars unit="₽" rows={m.models} />
           </section>
@@ -221,11 +223,11 @@ export function Dashboard() {
             </div>
           </div>
           <p>
-            Остатки и средние цены взяты из демокаталога. История до запуска
-            синтетическая. Экономия предполагает продажу всего остатка. Снижение
-            потерь отдельно оценивается по закупочной цене при дополнительной
-            продаже 20% уценённых остатков со сроком до трёх дней. Выручка по
-            операциям показана в обзоре.
+            Остатки и средние цены взяты из каталога магазина. В демомагазине
+            история до запуска синтетическая. Экономия предполагает продажу
+            всего остатка. Снижение потерь отдельно оценивается по закупочной
+            цене при дополнительной продаже 20% уценённых остатков со сроком до
+            трёх дней. Выручка по операциям показана в обзоре.
           </p>
         </section>
       </>

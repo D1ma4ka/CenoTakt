@@ -89,8 +89,8 @@ function detail(item: PublicLot) {
           <details>
             <summary>Условия предложения</summary>
             <p>
-              На кассе оплачивается полная цена. Кэшбэк по этой партии показан
-              для примера. Реальных начислений нет.
+              На кассе оплачивается полная цена. Суммы указаны за одну упаковку.
+              Предложение может измениться до покупки. Реальных начислений нет.
             </p>
           </details>
         </>
@@ -251,10 +251,13 @@ export function Customer() {
                       o.days !== null &&
                       o.days >= 0 ? (
                         <>
+                          <small className="checkout-line">
+                            На кассе {rubles(o.offer.base)}
+                          </small>
                           <b>{rubles(o.offer.price)}</b>
                           <small>
                             {+o.offer.saving
-                              ? "−" + rubles(o.offer.saving)
+                              ? "Кэшбэк " + rubles(o.offer.saving)
                               : "Без кэшбэка"}
                           </small>
                         </>

@@ -23,6 +23,7 @@ import { useApp, dateLabel, rubles } from "../hooks/useApp";
 import { useRemote } from "../hooks/useRemote";
 import { Page, SymbolBox } from "../components/ui";
 import { Expiration, Offer } from "../components/Stock";
+import { ForecastPanel } from "../features/Forecast";
 import type { Report } from "../types";
 
 function Finance() {
@@ -376,6 +377,7 @@ export function Store() {
           </a>
         ))}
       </div>
+      <ForecastPanel />
       <section className="no-pad urgent">
         <div className="between pad">
           <h2 className="row">

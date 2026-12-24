@@ -24,6 +24,7 @@ import { useRemote } from "./hooks/useRemote";
 import { Store } from "./pages/Store";
 import { Customer } from "./pages/Customer";
 import "./styles/store.css";
+import "./styles/insights.css";
 import { Context } from "./hooks/useApp";
 import { Dashboard } from "./pages/Dashboard";
 import { Catalog } from "./pages/Catalog";

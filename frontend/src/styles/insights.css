@@ -1,0 +1,205 @@
+.forecast-panel h2 svg,
+.forecast-lot > svg {
+  color: var(--accent);
+}
+.forecast-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block: 1px solid var(--border);
+  padding-block: 18px;
+  margin: 18px 0 12px;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.forecast-metrics strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(18px, 1.65vw, 25px);
+  letter-spacing: -0.5px;
+  margin-top: 5px;
+}
+.forecast-heading {
+  margin-bottom: 4px;
+}
+.forecast-heading .row {
+  gap: 4px;
+}
+.forecast-heading small {
+  margin: 0 4px 0 0;
+}
+.forecast-heading .icon {
+  padding: 7px;
+}
+.forecast-lot {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(175px, 1fr) minmax(
+      130px,
+      0.7fr
+    ) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.forecast-lot:hover b:first-child {
+  color: var(--accent);
+}
+.forecast-loss {
+  text-align: right;
+  color: var(--muted);
+}
+.forecast-loss b {
+  display: block;
+  color: var(--ink);
+}
+.forecast-range .between {
+  font-size: 12px;
+  color: var(--muted);
+}
+.forecast-range b {
+  color: var(--ink);
+  font-size: 14px;
+}
+.interval {
+  margin: 9px 5px 5px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 6px;
+  position: relative;
+}
+.interval span,
+.interval i {
+  position: absolute;
+  border-radius: 6px;
+  background: #49c9a7;
+  height: 100%;
+}
+.interval i {
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -2px);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--card);
+}
+.forecast-help,
+.batch-forecast .forecast-range {
+  margin-top: 13px;
+}
+.forecast-panel summary,
+.advice-history summary,
+.comparisons summary {
+  font-size: 13px;
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 700;
+}
+.forecast-panel summary {
+  margin-top: 10px;
+}
+.batch-forecast .facts {
+  margin-bottom: 0;
+}
+.advice-entries {
+  max-height: 290px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.advice-entries li {
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+}
+.advice-entries time {
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 960px) {
+  .forecast-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .forecast-lot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .forecast-lot > svg {
+    display: none;
+  }
+  .forecast-lot .forecast-range {
+    grid-row: 2;
+    grid-column: span 2;
+  }
+  .forecast-metrics {
+    font-size: 12px;
+    gap: 12px;
+  }
+  .forecast-lot .forecast-loss {
+    font-size: 12px;
+  }
+}
+.comparisons td,
+.comparisons thead th:not(:first-child) {
+  text-align: right;
+}
+.comparisons th[scope="row"] {
+  color: var(--ink);
+  background: none;
+  font-size: 13px;
+}
+.comparisons td:last-child {
+  font-weight: 760;
+}
+.comparisons select {
+  max-width: 100%;
+}
+.comparisons .pad p {
+  margin-top: 0;
+}
+.buyer-item > div:nth-last-child(2) .checkout-line {
+  color: var(--muted);
+}
+.buyer-item .checkout-line,
+.buyer-item > div:nth-last-child(2) small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 960px) {
+  .comparisons table,
+  .comparisons tbody,
+  .comparisons tr,
+  .comparisons th[scope="row"] {
+    display: block;
+  }
+  .comparisons thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .comparisons th[scope="row"] {
+    padding: 10px var(--pad);
+    background: var(--bg);
+  }
+  .comparisons td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px var(--pad);
+    gap: 10px;
+    white-space: normal;
+    border-bottom: 0;
+  }
+  .comparisons td:last-child {
+    padding-bottom: 14px;
+  }
+  .comparisons td::before {
+    content: attr(data-label);
+    text-align: left;
+    font-weight: 500;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}

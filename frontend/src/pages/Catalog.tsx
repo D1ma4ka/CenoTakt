@@ -5,7 +5,8 @@ import { Expiration, Offer, units, saving } from "../components/Stock";
 import { useApp, rubles, dateLabel } from "../hooks/useApp";
 import { Editor } from "../features/Editor";
 import { api } from "../services/api";
-import { Pricing, Advice } from "../components/Pricing";
+import { BatchForecast } from "../features/Forecast";
+import { Pricing, Advice, AdviceHistory } from "../components/Pricing";
 import type { Lot, Product } from "../types";
 
 const filters: Record<string, (b: Lot) => boolean> = {
@@ -381,6 +382,8 @@ export function Catalog({ query }: { query: URLSearchParams }) {
                   </p>
                   <p>Закупка {rubles(b.cost)}</p>
                   <Advice batch={b} />
+                  <BatchForecast batch={b} />
+                  <AdviceHistory batch={b} />
                   {b.offer && <b>Действующее предложение</b>}
                   <div className="facts">
                     <div>
@@ -399,7 +402,10 @@ export function Catalog({ query }: { query: URLSearchParams }) {
                   </div>
                   {b.offer && (
                     <>
-                      <p>{b.offer.explanation}</p>
+                      {b.offer.explanation !==
+                        b.recommendation.reasons.join(" · ") && (
+                        <p>{b.offer.explanation}</p>
+                      )}
                       <a className="link" href={storefront + "&batch=" + b.id}>
                         Как видит покупатель <ChevronRight />
                       </a>
