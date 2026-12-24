@@ -80,7 +80,7 @@ def history(db):
 def seed(db, today: date, *, expanded=False):
     from sqlalchemy import select
 
-    from app.models.tables import Receipt, Shop
+    from app.models.tables import DemandSignal, Receipt, Shop
 
     if db.info.get("store", 1) != 1:
         raise ValueError("Только для демомагазина")
@@ -90,7 +90,7 @@ def seed(db, today: date, *, expanded=False):
         db.flush()
     rng = Random(1701)
     plan = Plan()
-    for table in (Receipt, Movement, Link, Log, History, Saved):
+    for table in (Receipt, Movement, Link, Log, History, Saved, DemandSignal):
         db.execute(delete(table).where(table.store_id == 1))
     db.execute(
         delete(Batch).where(

@@ -14,10 +14,11 @@ from sklearn.tree import DecisionTreeRegressor
 from app.experiment import panel_models as old
 from app.experiment import training
 from app.experiment.observed_world import _observe
-from app.experiment.panel_pricing import GRID, RATE, curve, describe, optimize
+from app.experiment.panel_pricing import RATE, curve, describe, optimize
 from app.experiment.panel_size import subset
 from app.experiment.store_world import _context, _events, play
 from app.modules.pricing.demand import category
+from app.modules.pricing.response import FEATURES, demand_x
 
 VERSION = "calibrated-1"
 SPLITS = {
@@ -28,12 +29,6 @@ SPLITS = {
     "test": (102149, 4800),
     "stress": (102161, 600),
 }
-FEATURES = old.FEATURES + (
-    "uncertainty",
-    "curvature",
-    "uncertainty_rate",
-    "uncertainty_curve",
-)
 POLICY_FEATURES = old.POLICY_FEATURES + ("traffic", "precision", "rate_margin")
 
 
@@ -117,20 +112,6 @@ def calibrated_context(ep, panel, data):
     scale = traffic / ratio * (1 + correction)
     return replace(
         ctx, lifts=adjusted, daily=ctx.daily * scale, volume=ctx.volume * scale
-    )
-
-
-def demand_x(ctx):
-    precision = 1 / np.sqrt(max(1, ctx.daily * 224))
-    curvature = ctx.lifts[0] - 0.6 * ctx.lifts[1]
-    return np.column_stack(
-        [
-            old.demand_features(ctx, "linear"),
-            np.full_like(GRID, precision),
-            np.full_like(GRID, curvature**2),
-            GRID * precision,
-            GRID**2 * precision * curvature,
-        ]
     )
 
 

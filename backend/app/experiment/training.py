@@ -1,7 +1,6 @@
 """Общие регрессоры для двух автономных опытов. Загрузка без pickle."""
 
 import json
-from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
@@ -14,6 +13,7 @@ from app.modules.pricing.ml import (
     linear_regression,
     neural_network,
 )
+from app.modules.pricing.response import Weights
 
 FACTORIES = {
     "linear": linear_regression,
@@ -30,31 +30,6 @@ def write_json(path, data):
 
 def digest(path):
     return sha256(path.read_bytes()).hexdigest()
-
-
-@dataclass
-class Weights:
-    model: object
-    features: tuple[str, ...]
-    meta: dict
-
-    def predict(self, x):
-        x = np.asarray(x, dtype=np.float64)
-        if x.ndim != 2 or x.shape[1] != len(self.features) or not np.isfinite(x).all():
-            raise ValueError("Ошибка матрицы признаков")
-        if isinstance(self.model, CatBoostRegressor):
-            result = self.model.predict(x, thread_count=2)
-        else:
-            w = self.model
-            result = (x - w["mean"]) / w["scale"]
-            for i in range(self.meta["layers"]):
-                if i:
-                    result = np.maximum(result, 0)
-                result = result @ w[f"weight{i}"] + w[f"bias{i}"]
-            result = result.ravel()
-        if result.shape != (len(x),) or not np.isfinite(result).all():
-            raise ValueError("Ошибка прогноза")
-        return np.maximum(result, 0)
 
 
 def load(folder: Path, key: str, task: str, features: tuple[str, ...]) -> Weights:

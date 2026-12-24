@@ -6,32 +6,47 @@ from app.modules.pricing.engine import Quote, money, quote
 from app.modules.pricing.risk import Evidence, recommend
 
 
-def render(product, plan, today: date, mode, data, linked):
+def render(product, plan, today: date, mode, data, linked, advise=None):
     coverage, sales = data
-    batches = []
+    evidence = {}
     for b in product.batches:
-        days = (b.expires - today).days
         base = money(D(b.base) / 100)
         seen = sum(day >= b.made for day in coverage[b.id])
         sold = sales[b.id] if seen == OBSERVATION_DAYS and sales[b.id] >= 0 else None
         conflict = bool(linked.get(b.id, set()) - {b.expires})
-        rec = recommend(
-            Evidence(
-                base,
-                money(D(b.cost) / 100),
-                b.made,
-                b.expires,
-                today,
-                product.category,
-                b.quantity,
-                sold,
-                seen,
-                plan.floor,
-                plan.ceiling,
-                plan.cap,
-                conflict,
-            )
+        evidence[b.id] = Evidence(
+            base,
+            money(D(b.cost) / 100),
+            b.made,
+            b.expires,
+            today,
+            product.category,
+            b.quantity,
+            sold,
+            seen,
+            plan.floor,
+            plan.ceiling,
+            plan.cap,
+            conflict,
         )
+    recommendations, reason = (
+        advise(product, evidence)
+        if advise
+        else ({}, "Нет сопоставимых данных об акциях")
+    )
+    batches = []
+    for b in product.batches:
+        days = (b.expires - today).days
+        x = evidence[b.id]
+        base, seen, sold = x.base, x.observed, x.sold
+        if b.id in recommendations:
+            rec, parameters, forecast = recommendations[b.id]
+        else:
+            rec = recommend(x)
+            parameters = {
+                "fallback_reason": reason if rec.price is not None else rec.reasons[0]
+            }
+            forecast = None
         result = None
         if rec.price is not None:
             result = (
@@ -50,6 +65,7 @@ def render(product, plan, today: date, mode, data, linked):
                 "lot": b.lot,
                 "expiry_source": b.source,
                 "recommendation": rec,
+                "forecast": forecast,
                 "calculation": {
                     "date": today,
                     "observed": seen,
@@ -58,6 +74,7 @@ def render(product, plan, today: date, mode, data, linked):
                     "cap": str(plan.cap),
                     "floor": str(plan.floor),
                     "ceiling": str(plan.ceiling),
+                    **parameters,
                 },
                 "made": b.made,
                 "expires": b.expires,

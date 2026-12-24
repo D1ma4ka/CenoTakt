@@ -11,23 +11,14 @@ from catboost import CatBoostClassifier
 
 from app.experiment import training
 from app.experiment.observed_world import SPLITS, sample
-from app.experiment.panel_pricing import GRID, RATE, curve, describe, optimize
+from app.experiment.panel_pricing import RATE, curve, describe, optimize
 from app.experiment.store_world import play
+from app.modules.pricing.response import BASE_FEATURES as FEATURES
+from app.modules.pricing.response import SMOOTH, demand_features
 
 VERSION = "observed-1"
 REGRESSORS = tuple(training.FACTORIES)
 NAMES = (*REGRESSORS, "math", "direct", "guarded")
-FEATURES = (
-    "lift30",
-    "lift50",
-    "rate",
-    "sq",
-    "cube",
-    "lift30_sq",
-    "lift30_cube",
-    "lift50_sq",
-    "lift50_cube",
-)
 POLICY_FEATURES = (
     "rate",
     "position",
@@ -45,31 +36,6 @@ POLICY_FEATURES = (
     "share",
 )
 GUARD_BP = 50
-# Проекция сглаживает скачки между соседними прогнозами без использования
-# наблюдений покупок за день решения. Коэффициенты определяются для каждого SKU.
-_BASIS = np.column_stack([np.ones_like(GRID), GRID**2, GRID**3])
-SMOOTH = _BASIS @ np.linalg.pinv(_BASIS)
-
-
-def demand_features(ctx, key):
-    a, b = ctx.lifts
-    ones = np.ones_like(GRID)
-    x = np.column_stack(
-        [
-            a * ones,
-            b * ones,
-            GRID,
-            GRID**2,
-            GRID**3,
-            a * GRID**2,
-            a * GRID**3,
-            b * GRID**2,
-            b * GRID**3,
-        ]
-    )
-    if key == "catboost":
-        return np.column_stack([x, curve(ctx)])
-    return x
 
 
 def schema(key):

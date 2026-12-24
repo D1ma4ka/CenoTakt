@@ -33,7 +33,7 @@ class Context:
     base: int
 
 
-def describe(ep, panel, *, calendar_fn=calendar):
+def describe(ep, panel, *, calendar_fn=calendar, remaining_first=1.0):
     lots = [s.lot for s in ep.supplies]
     if len(lots) not in (1, 2) or len({lot.base for lot in lots}) != 1:
         raise ValueError("Нужны одна или две партии одного SKU")
@@ -88,6 +88,8 @@ def describe(ep, panel, *, calendar_fn=calendar):
         j = 0 if len(lots) == 1 or day < start else (1 if day <= it.expires else 2)
         portion = shares[HOURS.index(ep.market.hour) :] if day == it.today else shares
         weights = portion * float(calendar_fn(day, summer))
+        if day == it.today:
+            weights[0] *= remaining_first
         exposure[j] += weights.sum()
         squares[j] += weights @ weights
         day += DAY
@@ -133,6 +135,7 @@ class Plans:
     sales: np.ndarray
     revenue: np.ndarray  # целые рубли с общим знаменателем SCALE × число сценариев
     order: np.ndarray
+    scenarios: np.ndarray | None = None
 
     def rates_at(self, i):
         return tuple(self.rates[i].tolist())
@@ -145,7 +148,7 @@ class Plans:
         )
 
 
-def optimize(ctx, factor):
+def optimize(ctx, factor, *, keep_scenarios=False):
     early, shared, late = potential(ctx, factor)
     first = np.minimum(ctx.stocks[0], early)
     if len(ctx.stocks) == 1:
@@ -180,4 +183,10 @@ def optimize(ctx, factor):
     # Стоимость всего запаса и доля возвратов не зависят от ставки.
     revenue = counts.sum(axis=1) * ctx.base - payout
     order = np.lexsort((rates.sum(axis=1), payout, -counts.sum(axis=1), -revenue))
-    return Plans(rates, counts / (SCALE * Z.shape[1]), revenue, order)
+    return Plans(
+        rates,
+        counts / (SCALE * Z.shape[1]),
+        revenue,
+        order,
+        sales if keep_scenarios else None,
+    )

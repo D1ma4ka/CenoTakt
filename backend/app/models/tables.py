@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import JSON, ForeignKey, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, Index, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -115,7 +115,9 @@ class Movement(Owned, Base):
     """Положительное количество. Знак определяет тип операции."""
 
     __tablename__ = "movements"
+    __table_args__ = (Index("ux_movements_event", "store_id", "event_id", unique=True),)
     id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[str | None]
     day: Mapped[date] = mapped_column(index=True)
     kind: Mapped[str]
     batch_id: Mapped[int | None] = mapped_column(
@@ -128,3 +130,16 @@ class Movement(Owned, Base):
     cashback: Mapped[int]
     cost: Mapped[int | None]
     terms: Mapped[dict] = mapped_column(JSON)
+
+
+class DemandSignal(Owned, Base):
+    """Последний предоставленный набор наблюдений для товара магазина."""
+
+    __tablename__ = "demand_signals"
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), primary_key=True
+    )
+    gtin: Mapped[str]
+    category: Mapped[str]
+    source: Mapped[str]
+    payload: Mapped[dict] = mapped_column(JSON)

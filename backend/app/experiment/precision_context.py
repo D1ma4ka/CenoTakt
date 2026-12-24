@@ -7,11 +7,8 @@ from math import cos, pi
 from pathlib import Path
 
 import numpy as np
-from sklearn.tree import DecisionTreeRegressor
 
 from app.experiment.panel_pricing import describe
-from app.experiment.precision_world import SPLITS, sample
-from app.experiment.training import write_json
 from app.modules.pricing.demand import category
 
 VERSION = "precision-1"
@@ -64,6 +61,8 @@ def fit_prior(counts, scale):
 
 
 def collect():
+    from app.experiment.precision_world import SPLITS, sample
+
     history, counts = {}, {}
     observations = []
     for i in range(SPLITS["calendar"][1]):
@@ -112,7 +111,7 @@ def parameters(data):
     )
 
 
-def context(ep, panel, params):
+def context(ep, panel, params, *, remaining_first=1.0):
     if panel is None or panel.store_days != DAYS or not ep.supplies:
         raise ValueError("Нужны 224 магазино-дня на ставку и измеренный трафик")
     key = category(ep.supplies[0].lot.category)
@@ -123,7 +122,7 @@ def context(ep, panel, params):
     def multiplier(day, _=None):
         return calendar[day.month - 1, day.weekday()]
 
-    ctx = describe(ep, panel, calendar_fn=multiplier)
+    ctx = describe(ep, panel, calendar_fn=multiplier, remaining_first=remaining_first)
     if panel.visitors_before <= 0 or ctx.volume.sum() <= 0:
         raise ValueError("Недостаточно наблюдений трафика")
     history = [
@@ -153,6 +152,10 @@ def context(ep, panel, params):
 
 
 def fit(path):
+    from sklearn.tree import DecisionTreeRegressor
+
+    from app.experiment.training import write_json
+
     calendar, prior, observations = collect()
     data = {
         "version": VERSION,

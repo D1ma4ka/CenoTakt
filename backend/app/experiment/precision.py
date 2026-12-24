@@ -16,6 +16,7 @@ from app.experiment.precision_context import VERSION, context
 from app.experiment.precision_world import SPLITS, sample
 from app.experiment.store_world import play
 from app.experiment.world import TRIALS
+from app.modules.pricing.response import SHRINK, corrected_curve
 
 POLICY_FEATURES = calibrated.POLICY_FEATURES + (
     "left_margin",
@@ -27,7 +28,6 @@ POLICY_FEATURES = calibrated.POLICY_FEATURES + (
     "relative_stock",
     "volume_outside_overlap",
 )
-SHRINK = 0.5
 
 
 def policy_x(ctx, plans, panel):
@@ -178,8 +178,7 @@ def decisions(episode, panel, models):
     }
     x = calibrated.demand_x(ctx)
     for name, model in models.regressors.items():
-        diff = panel_models.SMOOTH @ (model.predict(x) - 1)
-        factor = reference + SHRINK * (diff - diff[0])
+        factor = corrected_curve(reference, model.predict(x))
         plan = optimize(ctx, factor)
         chosen[name] = (plan, plan.order[0])
     return {name: (p.rates_at(i), p.sales[i]) for name, (p, i) in chosen.items()}

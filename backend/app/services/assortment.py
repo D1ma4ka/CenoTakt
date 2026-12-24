@@ -8,9 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import engine
-from app.models.tables import Batch, Movement, Product, Shop, State
+from app.models.tables import Batch, DemandSignal, Movement, Product, Shop, State
 from app.modules.datamatrix.parser import check_digit
 from app.modules.pricing.engine import Plan, quote
+from app.schemas.demand import DemandInput
 from app.services.demo import GROUPS
 
 MAKERS = ("Летнее утро", "Речные дали", "Семейный двор", "Северный сад")
@@ -89,6 +90,29 @@ def extend(db, today):
         added.append((i, p))
     db.flush()
     for i, p in added:
+        # Изолированные примеры только для новых демонстрационных SKU.
+        if 2 <= i < 32 and 0 <= (p.batches[0].expires - today).days <= 6:
+            signal = DemandInput(
+                day=today,
+                history_through=today - timedelta(days=1),
+                store_days=224,
+                sales_0=(420, 355, 630),
+                sales_30=(780, 650, 1100),
+                sales_50=(1200, 900, 1650),
+                visitors_before=(165, 400, 745)[i % 3],
+                visitors_reference=400,
+                track_from_open=True,
+            )
+            db.add(
+                DemandSignal(
+                    store_id=1,
+                    product_id=p.id,
+                    gtin=p.gtin,
+                    category=p.category,
+                    source="synthetic",
+                    payload=signal.model_dump(mode="json"),
+                )
+            )
         if i % 13 == 1:
             continue
         for b in p.batches:

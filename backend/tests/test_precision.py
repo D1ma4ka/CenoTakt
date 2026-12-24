@@ -161,3 +161,68 @@ def test_selections_and_manifest_lock(tmp_path):
     changed.write_text(changed.read_text() + "\n")
     with pytest.raises(ValueError, match="После валидации"):
         evaluate_calibrated.evaluate(tmp_path, "stress", None, variant="precision")
+
+
+def test_app_matches_selected_mlp_at_original_times():
+    from app.modules.pricing import live, release
+    from app.schemas.demand import DemandInput
+
+    trained = precision.load(ROOT / "precision")
+    deployed = release.load(release.DEFAULT)
+    sizes = set()
+    for i in range(32):
+        ep, panel, _ = precision.sample("dev", i)
+        if any(s.arrival != ep.supplies[0].lot.today for s in ep.supplies):
+            continue
+        lots = [s.lot for s in ep.supplies]
+        sizes.add(len(lots))
+        inputs = DemandInput(
+            day=lots[0].today,
+            history_through=lots[0].today - panel_pricing.DAY,
+            store_days=panel.store_days,
+            sales_0=panel.sales[0].tolist(),
+            sales_30=panel.sales[1].tolist(),
+            sales_50=panel.sales[2].tolist(),
+            visitors_before=panel.visitors_before,
+            visitors_reference=panel.visitors_reference,
+        )
+        expected, sales = precision.decisions(ep, panel, trained)["mlp"]
+        result = live.recommend(
+            lots, inputs, live.Observations(ep.market.history), deployed, ep.market.hour
+        )
+        for lot, r, rate, qty in zip(lots, result, expected, sales, strict=True):
+            assert r.recommendation.saving * 100 == lot.base * rate
+            assert abs(float(r.forecast["sales"]) - qty) <= 0.005001
+    assert sizes == {1, 2}
+
+
+def test_intraday_preserves_ledger_when_rates_are_unchanged(monkeypatch):
+    from app.experiment import intraday
+    from app.modules.pricing import live, release
+    from app.modules.pricing.risk import Recommendation
+
+    ep, signal, events = intraday.scenario(0, False)
+
+    def fixed(lots, *args):
+        lot = lots[0]
+        price = lot.base * Decimal("0.70")
+        rec = Recommendation(
+            status="ok", price=price, saving=lot.base - price, reasons=[]
+        )
+        return [live.Advice(rec, {}, None)]
+
+    monkeypatch.setattr(live, "recommend", fixed)
+    rows = intraday.replay(ep, signal, events, release.load(release.DEFAULT))
+    for k in ("stock", "feedback"):
+        assert not rows[k]["changed"]
+        assert rows[k] == rows["fixed"]
+
+
+def test_retraining_cannot_overwrite_an_existing_release(tmp_path):
+    from app.experiment.retrain_release import train
+
+    previous = tmp_path / "weights"
+    previous.write_bytes(b"existing")
+    with pytest.raises(FileExistsError):
+        train(tmp_path)
+    assert previous.read_bytes() == b"existing"
