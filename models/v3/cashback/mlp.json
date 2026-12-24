@@ -1,0 +1,22 @@
+{
+  "task": "cashback-store1-v2",
+  "model": "mlp-1.0",
+  "features": [
+    "daily",
+    "days",
+    "elasticity",
+    "month_cos",
+    "length",
+    "history",
+    "hour",
+    "rate_sq",
+    "rate_cube",
+    "elastic_sq",
+    "elastic_cube",
+    "cashback"
+  ],
+  "rows": 122496,
+  "epochs": 27,
+  "layers": 3,
+  "sha256": "e7f9c81f044f708d6209c09b215cc9f2870299f5e66137eda3b3402cf1774247"
+}

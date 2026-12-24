@@ -1,0 +1,28 @@
+{
+  "task": "fresh-daily-v1",
+  "model": "catboost-1.0",
+  "features": [
+    "lag1",
+    "lag2",
+    "lag7",
+    "lag14",
+    "mean3",
+    "mean7",
+    "mean14",
+    "sd14",
+    "available_mean",
+    "out1",
+    "out7",
+    "out14",
+    "promo1",
+    "promo7",
+    "discount1",
+    "discount7",
+    "sin_week",
+    "cos_week",
+    "weekend",
+    "holiday"
+  ],
+  "rows": 566651,
+  "sha256": "bb1816ee69f0cd7d07c8a2130b7c32919b6b9e2d4568da96072675770c23480e"
+}

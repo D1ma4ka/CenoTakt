@@ -72,22 +72,26 @@ def split_stores(ids):
     )
 
 
-def prepare(frame, start, end):
-    """Каждое окно содержит 14 полных календарных дней предыдущей истории."""
+def _ordered(frame):
     keys = ["store_id", "product_id", "date"]
     df = frame.sort_values(keys, ignore_index=True)
     if df.duplicated(keys).any() or df[COLUMNS].isna().any().any():
         raise ValueError("Повторы или пропуски в истории")
-    day = df.date
-    y = df.hours_sale_sum
     # В производной выборке stock_on_hand — число часов дефицита с 06 до 22.
     unavailable = df.stock_on_hand
     if not (
         unavailable.between(0, 16).all()
-        and (y >= 0).all()
+        and (df.hours_sale_sum >= 0).all()
         and df.selling_price.between(0, 1).all()
     ):
         raise ValueError("Некорректная шкала продаж, скидки или дефицита")
+    return df
+
+
+def prepare(frame, start, end):
+    """Каждое окно содержит 14 полных календарных дней предыдущей истории."""
+    df = _ordered(frame)
+    day, unavailable = df.date, df.stock_on_hand
     complete = (
         df.store_id.eq(df.store_id.shift(14))
         & df.product_id.eq(df.product_id.shift(14))
@@ -96,13 +100,30 @@ def prepare(frame, start, end):
     selected = day.between(start, end)
     keep = selected & complete & unavailable.eq(0)
     # Граничные строки после смещения исключены complete, окна не переходят между SKU.
+    stats = {
+        "start": start,
+        "end": end,
+        "stores": int(df.loc[keep, "store_id"].nunique()),
+        "observed": int(selected.sum()),
+        "short_history": int((selected & ~complete).sum()),
+        "stockouts": int((selected & complete & unavailable.ne(0)).sum()),
+        "rows": int(keep.sum()),
+    }
+    x = _features(df).loc[keep, list(FEATURES)].to_numpy(dtype=np.float64)
+    if len(x) == 0 or not np.isfinite(x).all():
+        raise ValueError("Нет полных примеров или признаки не определены")
+    return x, df.hours_sale_sum[keep].to_numpy(dtype=np.float64), stats
+
+
+def _features(df):
+    y = df.hours_sale_sum
     lag = y.shift(1)
-    out = unavailable.shift(1) / 16
+    out = df.stock_on_hand.shift(1) / 16
     discount = 1 - df.selling_price.shift(1)
     promo = df.is_promotion.shift(1)
-    weekday = day.dt.day_of_week
+    weekday = df.date.dt.day_of_week
     avg = lag.rolling(14).mean()
-    feat = pd.DataFrame(
+    return pd.DataFrame(
         {
             "lag1": lag,
             "lag2": y.shift(2),
@@ -129,19 +150,30 @@ def prepare(frame, start, end):
             "holiday": df.holiday,
         }
     )
-    stats = {
-        "start": start,
-        "end": end,
-        "stores": int(df.loc[keep, "store_id"].nunique()),
-        "observed": int(selected.sum()),
-        "short_history": int((selected & ~complete).sum()),
-        "stockouts": int((selected & complete & unavailable.ne(0)).sum()),
-        "rows": int(keep.sum()),
+
+
+def next_day(folder, history, *, holiday, key="catboost"):
+    """Один SKU магазина. Только прошедшие дни, без продаж и скидки на завтра."""
+    df = _ordered(history[COLUMNS])
+    if (
+        len(df) < 14
+        or df.store_id.nunique() != 1
+        or df.product_id.nunique() != 1
+        or df.date.iloc[-1] - df.date.iloc[-14] != pd.Timedelta(days=13)
+        or holiday not in (0, 1)
+    ):
+        raise ValueError("Нужны 14 дней одного товара магазина и признак праздника")
+    tomorrow = df.date.iloc[-1] + pd.Timedelta(days=1)
+    future = pd.DataFrame({"date": [tomorrow], "holiday": [int(holiday)]})
+    features = _features(pd.concat([df.tail(14), future], ignore_index=True))
+    x = features.loc[[14], list(FEATURES)].to_numpy(dtype=np.float64)
+    point = float(load(folder, key, TASK, FEATURES).predict(x)[0])
+    radius = json.loads((folder / "intervals.json").read_text())[key]
+    return {
+        "date": tomorrow.date().isoformat(),
+        "normalized_sales": point,
+        "interval90": [max(0.0, point - radius), point + radius],
     }
-    x = feat.loc[keep, list(FEATURES)].to_numpy(dtype=np.float64)
-    if len(x) == 0 or not np.isfinite(x).all():
-        raise ValueError("Нет полных примеров или признаки не определены")
-    return x, y[keep].to_numpy(dtype=np.float64), stats
 
 
 def batches(root, splits):

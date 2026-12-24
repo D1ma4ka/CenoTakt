@@ -1,0 +1,20 @@
+{
+  "task": "cashback-store1-v2",
+  "model": "catboost-1.0",
+  "features": [
+    "daily",
+    "days",
+    "elasticity",
+    "month_cos",
+    "length",
+    "history",
+    "hour",
+    "rate_sq",
+    "rate_cube",
+    "elastic_sq",
+    "elastic_cube",
+    "cashback"
+  ],
+  "rows": 122496,
+  "sha256": "e3bc85737e592e5f89732e6a5642b76a355ac13bc122f5f46b56bcbf28a2caa2"
+}

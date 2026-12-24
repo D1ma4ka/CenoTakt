@@ -14,7 +14,7 @@ from app.experiment.world import RATES
 from app.modules.pricing.demand import calendar, estimate, remaining
 from app.modules.pricing.risk import blocked, options
 
-TASK = "cashback-store1-v1"
+TASK = "cashback-store1-v2"
 SAMPLES = {
     "train": (71003, 8000),
     "calibration": (71009, 1000),
@@ -39,6 +39,7 @@ DAY = timedelta(days=1)
 RATE = np.array(RATES) / 100
 SCALE = 10000  # дискретизация ожидаемого количества, доли упаковки
 LEVELS = (np.arange(21) + 0.5) / 21
+VOLUME_BINS = (10, 30)
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,7 @@ def examples(split):
     if split not in ("train", "calibration"):
         raise ValueError("Разбиение закрыто для обучения")
     seed, count = SAMPLES[split]
-    rows, targets = [], []
+    rows, targets, volumes = [], [], []
     used = 0
     for i in range(count):
         episode, streams = draw(seed, i)
@@ -114,20 +115,25 @@ def examples(split):
             inside = [w.start <= d < w.stop for d in streams.days]
             buyers = streams.demand[inside].sum(axis=0) / w.volume
             rows.append(w.x)
+            volumes.append(w.volume)
             targets.append(buyers.mean(axis=0) if split == "train" else buyers)
-    return np.vstack(rows), np.array(targets), used
+    return np.vstack(rows), np.array(targets), used, np.array(volumes)
 
 
 def train(folder):
-    x, y, n = examples("train")
-    cx, cy, m = examples("calibration")
+    x, y, n, _ = examples("train")
+    cx, cy, m, volumes = examples("calibration")
+    groups = np.digitize(volumes, VOLUME_BINS)
     calibration = {}
     for key in FACTORIES:
         print("store-1", key, len(x), flush=True)
-        weights = fit(folder, TASK, FEATURES, key, x, y.ravel())
+        weights = fit(folder, TASK, FEATURES, key, x, y.ravel(), regularize=True)
         predicted = weights.predict(cx).reshape(-1, 1, len(RATES))
         ratios = cy / np.maximum(predicted, 0.05)
-        calibration[key] = np.quantile(ratios, LEVELS, axis=(0, 1)).tolist()
+        calibration[key] = [
+            np.quantile(ratios[groups == g], LEVELS, axis=(0, 1)).tolist()
+            for g in range(len(VOLUME_BINS) + 1)
+        ]
     write_json(
         folder / "calibration.json",
         {
@@ -135,6 +141,8 @@ def train(folder):
             "calibration_episodes": m,
             "train_rows": len(x),
             "calibration_rows": len(cx),
+            "volume_bins": VOLUME_BINS,
+            "calibration_windows": np.bincount(groups).tolist(),
             "ratios": calibration,
         },
     )
@@ -154,7 +162,8 @@ def forecast(segments, weights, ratios):
         -1, len(RATES)
     )
     volumes = np.array([w.volume for w in segments])
-    flow = volumes[:, None, None] * factors[:, None, :] * ratios[None, :, :]
+    scenarios = ratios[np.digitize(volumes, VOLUME_BINS)]
+    flow = volumes[:, None, None] * factors[:, None, :] * scenarios
     if not np.isfinite(flow).all() or (flow < 0).any():
         raise ValueError("Недопустимый прогноз")
     return np.rint(np.maximum.accumulate(flow, axis=2) * SCALE).astype(np.int64)

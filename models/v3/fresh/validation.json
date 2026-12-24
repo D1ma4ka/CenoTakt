@@ -1,0 +1,67 @@
+{
+  "task": "fresh-daily-v1",
+  "source_sha256": {
+    "train": "ae7b2407f0121fcb97c6dab95aecc23340b1866d97644e5b49528a5a2e6f2d92",
+    "eval": "7d7ef6617e265b683253c8e8498b8a4922d22985212afae107daf16f3be9143d"
+  },
+  "splits": {
+    "train": {
+      "start": "2024-04-11",
+      "end": "2024-06-04",
+      "stores": 203,
+      "observed": 983895,
+      "short_history": 0,
+      "stockouts": 417244,
+      "rows": 566651
+    },
+    "validation": {
+      "start": "2024-06-05",
+      "end": "2024-06-18",
+      "stores": 29,
+      "observed": 36526,
+      "short_history": 0,
+      "stockouts": 15738,
+      "rows": 20788
+    },
+    "calibration": {
+      "start": "2024-06-19",
+      "end": "2024-06-25",
+      "stores": 29,
+      "observed": 17843,
+      "short_history": 0,
+      "stockouts": 7417,
+      "rows": 10426
+    }
+  },
+  "scores": {
+    "mean7": {
+      "mae": 0.3348,
+      "rmse": 0.525869,
+      "wape_pct": 33.6173,
+      "radius90": 0.8,
+      "coverage_pct": 92.0723
+    },
+    "linear": {
+      "mae": 0.31376,
+      "rmse": 0.478755,
+      "wape_pct": 31.5046,
+      "radius90": 0.785049,
+      "coverage_pct": 92.9094
+    },
+    "catboost": {
+      "mae": 0.302204,
+      "rmse": 0.470919,
+      "wape_pct": 30.3444,
+      "radius90": 0.760042,
+      "coverage_pct": 92.7699
+    },
+    "mlp": {
+      "mae": 0.313979,
+      "rmse": 0.488142,
+      "wape_pct": 31.5266,
+      "radius90": 0.763726,
+      "coverage_pct": 92.8372
+    }
+  },
+  "selected": "catboost"
+}

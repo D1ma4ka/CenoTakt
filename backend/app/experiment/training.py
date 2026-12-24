@@ -78,7 +78,7 @@ def load(folder: Path, key: str, task: str, features: tuple[str, ...]) -> Weight
     return Weights(model, features, meta)
 
 
-def fit(folder, task, features, key, x, y):
+def fit(folder, task, features, key, x, y, *, regularize=False):
     """Фиксированные настройки. Сразу проверить переносимость сохранённых весов."""
     spec = FACTORIES[key]()
     estimator = spec.estimator
@@ -88,7 +88,10 @@ def fit(folder, task, features, key, x, y):
     meta = {"task": task, "model": spec.version, "features": features, "rows": len(x)}
     if key == "catboost":
         estimator.set_params(
-            iterations=300, depth=7, learning_rate=0.08, thread_count=2
+            iterations=100 if regularize else 300,
+            depth=5 if regularize else 7,
+            learning_rate=0.08,
+            thread_count=2,
         )
         estimator.fit(x, y)
         estimator.save_model(str(path))
@@ -100,8 +103,9 @@ def fit(folder, task, features, key, x, y):
                 batch_size=min(1024, len(x)),
                 learning_rate_init=0.002,
                 n_iter_no_change=5,
-                tol=0.00015,
-                max_iter=60,
+                tol=0.0005 if regularize else 0.00015,
+                alpha=1.0 if regularize else 0.0001,
+                max_iter=100 if regularize else 60,
             )
         estimator.fit(normalized, y)
         sample = normalized[:128]

@@ -1,0 +1,29 @@
+{
+  "task": "fresh-daily-v1",
+  "model": "linear-regression-1.0",
+  "features": [
+    "lag1",
+    "lag2",
+    "lag7",
+    "lag14",
+    "mean3",
+    "mean7",
+    "mean14",
+    "sd14",
+    "available_mean",
+    "out1",
+    "out7",
+    "out14",
+    "promo1",
+    "promo7",
+    "discount1",
+    "discount7",
+    "sin_week",
+    "cos_week",
+    "weekend",
+    "holiday"
+  ],
+  "rows": 566651,
+  "layers": 1,
+  "sha256": "be2d1ba377a10104741238cdfec777da5ed3498919db63ae15026cc4bfe98737"
+}

@@ -1,0 +1,21 @@
+{
+  "task": "cashback-store1-v2",
+  "model": "linear-regression-1.0",
+  "features": [
+    "daily",
+    "days",
+    "elasticity",
+    "month_cos",
+    "length",
+    "history",
+    "hour",
+    "rate_sq",
+    "rate_cube",
+    "elastic_sq",
+    "elastic_cube",
+    "cashback"
+  ],
+  "rows": 122496,
+  "layers": 1,
+  "sha256": "d63e6e6e8f66dc719a7593cf3eb6e265e53873f354c147a613744a45f84d41d4"
+}
