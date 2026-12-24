@@ -176,6 +176,7 @@ ml = [
     { name = "pandas" },
     { name = "pyarrow" },
     { name = "scikit-learn" },
+    { name = "scipy" },
 ]
 
 [package.metadata]
@@ -209,6 +210,7 @@ ml = [
     { name = "pandas", specifier = ">=2.2,<4" },
     { name = "pyarrow", specifier = ">=18,<25" },
     { name = "scikit-learn", specifier = ">=1.7,<2" },
+    { name = "scipy", specifier = ">=1.13,<2" },
 ]
 
 [[package]]

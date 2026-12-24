@@ -1,0 +1,19 @@
+{
+  "task": "observed-1",
+  "model": "mlp-1.0",
+  "features": [
+    "lift30",
+    "lift50",
+    "rate",
+    "sq",
+    "cube",
+    "lift30_sq",
+    "lift30_cube",
+    "lift50_sq",
+    "lift50_cube"
+  ],
+  "rows": 110000,
+  "epochs": 9,
+  "layers": 3,
+  "sha256": "94a593aa7f971d70ebd47e08c165f7ac168b7700fc1d70d01ab678cc3ed04076"
+}

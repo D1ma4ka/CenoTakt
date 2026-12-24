@@ -1,0 +1,18 @@
+{
+  "task": "observed-1",
+  "model": "catboost-1.0",
+  "features": [
+    "lift30",
+    "lift50",
+    "rate",
+    "sq",
+    "cube",
+    "lift30_sq",
+    "lift30_cube",
+    "lift50_sq",
+    "lift50_cube",
+    "smooth_lift"
+  ],
+  "rows": 110000,
+  "sha256": "c517d0a166e5bb9b04f4caaaa7ed94cfb081e52b0ad12ff088154d49494d58d7"
+}

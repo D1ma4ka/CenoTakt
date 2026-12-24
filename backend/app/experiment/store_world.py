@@ -58,6 +58,23 @@ def generate(split: str, index: int) -> tuple[Episode, Streams]:
 
 def draw(seed: int, index: int, *, continuation: int = 0) -> tuple[Episode, Streams]:
     """Независимая траектория. Сиды прежних опытов остаются в SPLITS."""
+    episode, state, rng = _context(seed, index, continuation)
+    return episode, _events(episode, state, rng)
+
+
+@dataclass(frozen=True)
+class _State:
+    """Скрытые переменные мира. Используются только генератором наблюдений и событий."""
+
+    pace: float
+    summer: float
+    regime: str
+    shock: float
+    slot_share: np.ndarray
+    response: np.ndarray
+
+
+def _context(seed, index, continuation=0):
     if continuation < 0:
         raise ValueError("Номер продолжения должен быть неотрицательным")
     rng = np.random.default_rng([seed, index, 0])
@@ -99,19 +116,27 @@ def draw(seed: int, index: int, *, continuation: int = 0) -> tuple[Episode, Stre
     shock = {"low": 0.40, "normal": 1.0, "high": 1.85}[regime]
     elasticity = sensitivity * future.uniform(0.7, 1.4)
     slot_share = future.dirichlet([18, 15, 25])
+    thresholds = np.asarray(RATES) / future.uniform(55, 75)
+    response = elasticity * 1.6 * (3 * thresholds**2 - 2 * thresholds**3)
+    return episode, _State(pace, summer, regime, shock, slot_share, response), future
+
+
+def _events(episode, state, future):
+    lots = episode.supplies
+    today, hour = lots[0].lot.today, episode.market.hour
     days, means = [], []
     for offset in range((lots[-1].lot.expires - today).days + 1):
         day = today + DAY * offset
-        for slot, portion in zip(HOURS, slot_share, strict=True):
+        for slot, portion in zip(HOURS, state.slot_share, strict=True):
             if offset or slot >= hour:
                 days.append(day)
-                means.append(pace * _activity(day, summer) * portion * shock)
+                means.append(
+                    state.pace * _activity(day, state.summer) * portion * state.shock
+                )
 
     # Независимые когорты по минимальной выгоде. При большей ставке сохраняются
     # все ранее готовые купить люди. Одни и те же события для любого плана.
-    thresholds = np.asarray(RATES) / future.uniform(55, 75)
-    response = elasticity * 1.6 * (3 * thresholds**2 - 2 * thresholds**3)
-    increments = np.diff(response, prepend=-1.0)
+    increments = np.diff(state.response, prepend=-1.0)
     traffic = np.asarray(means)[:, None] * future.lognormal(
         -0.02, 0.2, (len(days), TRIALS)
     )
@@ -122,7 +147,7 @@ def draw(seed: int, index: int, *, continuation: int = 0) -> tuple[Episode, Stre
             1, future.uniform(0.005, 0.04), (TRIALS, supply.lot.stock)
         )
         refunds.append(np.pad(returned.cumsum(axis=1), ((0, 0), (1, 0))))
-    return episode, Streams(regime, tuple(days), demand, tuple(refunds))
+    return Streams(state.regime, tuple(days), demand, tuple(refunds))
 
 
 @dataclass(frozen=True)

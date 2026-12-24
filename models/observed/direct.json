@@ -1,0 +1,23 @@
+{
+  "task": "observed-1",
+  "features": [
+    "rate",
+    "position",
+    "lots",
+    "supply",
+    "volume",
+    "overlap",
+    "lift30",
+    "lift50",
+    "gap",
+    "rank",
+    "gap_zero",
+    "neighbors",
+    "other_rate",
+    "share"
+  ],
+  "rows": 204039,
+  "lots": 18549,
+  "sha256": "dc54aff6f839c13535bf89ce0a2f844d6dd1dbc1c8836af89c0a9eb62d8aa159",
+  "guard_bp": 50
+}
