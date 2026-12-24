@@ -114,3 +114,22 @@ def prepare(db, today, only=None):
         return results, None
 
     return advise
+
+
+def set_signal(db, product, data, today, previous):
+    if data.day != today:
+        raise ValueError("Счётчики нужны за текущий день магазина")
+    payload = data.model_dump(mode="json")
+    if (
+        previous is not None
+        and previous.source == "store"
+        and previous.gtin == product.gtin
+        and previous.category == product.category
+        and previous.payload == payload
+    ):
+        return False
+    row = previous or DemandSignal(store_id=db.info["store"], product_id=product.id)
+    row.gtin, row.category = product.gtin, product.category
+    row.source, row.payload = "store", payload
+    db.add(row)
+    return True

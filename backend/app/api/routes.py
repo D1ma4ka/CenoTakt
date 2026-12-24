@@ -17,6 +17,7 @@ from app.models.tables import (
     Shop,
     State,
 )
+from app.modules.analytics.benchmarks import results
 from app.modules.analytics.ledger import report
 from app.modules.analytics.metrics import active, metrics, totals
 from app.modules.datamatrix.parser import parse
@@ -253,6 +254,16 @@ def reset(confirm: Literal["RESET_DEMO"], db: DB):
     db.get(Shop, 1).revision += 1
     seed(db, date.today(), expanded=True)
     return {"ok": True}
+
+
+@router.get(
+    "/store/benchmarks", summary="Сравнить акции и модели в синтетических опытах"
+)
+def benchmarks(db: DB):
+    try:
+        return results()
+    except (OSError, KeyError, ValueError, TypeError) as exc:
+        raise HTTPException(503, "Отчёты экспериментов недоступны") from exc
 
 
 @router.get("/store/report")

@@ -34,8 +34,13 @@ class DemandInput(Data):
         return self
 
 
+EventId = Annotated[
+    str, Field(min_length=1, max_length=96, pattern=r"^[a-zA-Z0-9._:-]+$")
+]
+
+
 class SaleInput(Data):
-    event_id: str = Field(min_length=1, max_length=96, pattern=r"^[a-zA-Z0-9._:-]+$")
+    event_id: EventId
     batch_id: int = Field(strict=True, gt=0)
     quantity: int = Field(strict=True, ge=1, le=100000)
     base: Money

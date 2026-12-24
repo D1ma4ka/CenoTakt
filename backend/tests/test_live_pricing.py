@@ -295,3 +295,96 @@ def test_advice_changes_are_private_deduplicated_and_transactional(store):
     other = create(c)
     assert other
     assert len(c.get(history).json()) == 1
+
+
+def test_retail_atomic_private_and_repeatable(store):
+    c, _, new_account, visitor = store
+    path = create(c)
+    retail = "integrations/retail/demand"
+    one = {"gtin": "00000000000017", "demand": panel()}
+    payload = {"items": [one]}
+    assert visitor().put(retail, json=payload).status_code == 401
+    assert new_account().put(retail, json=payload).status_code == 404
+    assert c.put(retail, json=payload, headers={"X-CSRF-Token": ""}).status_code == 403
+    for invalid in (
+        [],
+        [one] * 101,
+        [one, one],
+        [one | {"phone": "123"}],
+        [one | {"demand": panel() | {"store_id": 1}}],
+    ):
+        assert c.put(retail, json={"items": invalid}).status_code == 422
+    two = one | {"gtin": "00000000000024"}
+    pair = {"items": [one, two]}
+    assert c.put(retail, json=pair).status_code == 404
+    assert c.get(path).json()["batches"][0]["forecast"] is None
+    other = c.get(path).json()
+    body = {k: other[k] for k in ("name", "category", "producer")}
+    body["gtin"] = two["gtin"]
+    batch = other["batches"][0]
+    body["batches"] = [
+        {k: batch[k] for k in ("made", "expires", "base", "cost", "quantity")}
+    ]
+    assert c.post("products", json=body).is_success
+    stale = panel() | {"day": (date.today() + timedelta(days=1)).isoformat()}
+    assert (
+        c.put(retail, json={"items": [one, two | {"demand": stale}]}).status_code == 422
+    )
+    assert c.get(path).json()["batches"][0]["forecast"] is None
+    assert c.put(retail, json=pair).json() == {"received": 2, "updated": 2}
+    assert c.put(retail, json=pair).json() == {"received": 2, "updated": 0}
+    assert all(p["batches"][0]["forecast"] for p in c.get("products").json())
+
+
+def test_loyalty_uses_actual_offer_and_saved_sale(store):
+    c, _, new_account, visitor = store
+    path = create(c)
+    c.put(path + "/demand", json=panel()).raise_for_status()
+    c.put("pricing/mode", json={"pricing_mode": "rules"}).raise_for_status()
+    product = c.get(path).json()
+    b = product["batches"][0]
+    order = purchase(b)
+    quote = "integrations/loyalty/quote"
+    sale = "integrations/loyalty/sale"
+    data = {"gtin": product["gtin"], "batch_id": b["id"], "quantity": order["quantity"]}
+    ref = {"event_id": order["event_id"]}
+    other = new_account()
+    assert visitor().post(quote, json=data).status_code == 401
+    assert other.post(quote, json=data).status_code == 404
+    assert c.post(quote, json=data | {"quantity": 13}).status_code == 409
+    assert c.post(quote, json=data | {"card": "123"}).status_code == 422
+    assert c.post(sale, json=ref).status_code == 404
+    assert c.post(quote, json=data, headers={"X-CSRF-Token": ""}).status_code == 403
+    expected = {
+        "kind": "quote",
+        "currency": "RUB",
+        "payout_enabled": False,
+        "checkout_kopecks": 119900,
+        "quantity": 10,
+        "cashback_kopecks": int(D(b["offer"]["saving"]) * 1000),
+        "net_kopecks": int(D(b["offer"]["price"]) * 1000),
+    }
+    assert c.post(quote, json=data).json() == expected
+    assert c.get(path).json() == product
+    assert c.post(path + "/sales", json=order).is_success
+    assert c.put("pricing", json={"cap": 0}).is_success
+    assert c.post(quote, json=data).status_code == 409
+    assert other.post(sale, json=ref).status_code == 404
+    assert c.post(sale, json=ref).json() == expected | {"kind": "recorded_sale"}
+    assert c.get(path).json()["batches"][0]["quantity"] == 2
+
+
+def test_comparison_sources_and_boundaries(store):
+    c, _, _, visitor = store
+    assert visitor().get("store/benchmarks").status_code == 401
+    data = c.get("store/benchmarks").json()
+    assert data["synthetic"] and data["discount_percent"] == 15
+    groups = data["groups"]
+    assert groups["all"]["offer_lots"] == 949
+    assert groups["all"]["model_lots"] == 18584
+    assert groups["all"]["models"]["mlp"]["hit_percent"] == "76.830"
+    assert groups["all"]["offers"]["risk-2.0"]["profit"] == "-924230.425"
+    for group in groups.values():
+        assert len(group["models"]) == 6 and len(group["offers"]) == 3
+        assert group["model_lots"] and group["offer_lots"]
+        assert D(group["offers"]["fixed"]["cashback"]) == 0

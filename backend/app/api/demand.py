@@ -10,6 +10,7 @@ from app.api.routes import amounts, commit, get
 from app.models.tables import DemandSignal, Movement, Product
 from app.repositories.catalog import current
 from app.schemas.demand import DemandInput, SaleInput
+from app.services.demand import set_signal
 from app.services.offers import catalog
 
 router = APIRouter(prefix="/api/v1/products")
@@ -28,13 +29,7 @@ def existing(db, key):
 def record(key: int, data: DemandInput, db: DB):
     product = get(db, Product, key)
     today = date.today()
-    if data.day != today:
-        raise ValueError("Счётчики нужны за текущий день магазина")
-    row = existing(db, key) or DemandSignal(store_id=db.info["store"], product_id=key)
-    row.gtin, row.category = product.gtin, product.category
-    row.source = "store"
-    row.payload = data.model_dump(mode="json")
-    db.add(row)
+    set_signal(db, product, data, today, existing(db, key))
     result = catalog(db, current(db), today, product)[0]
     commit(db, f"Обновлены данные спроса · {product.name}")
     return result
