@@ -56,9 +56,12 @@ def generate(split: str, index: int) -> tuple[Episode, Streams]:
     return draw(SPLITS[split], index)
 
 
-def draw(seed: int, index: int) -> tuple[Episode, Streams]:
+def draw(seed: int, index: int, *, continuation: int = 0) -> tuple[Episode, Streams]:
     """Независимая траектория. Сиды прежних опытов остаются в SPLITS."""
-    rng, future = (np.random.default_rng([seed, index, k]) for k in (0, 1))
+    if continuation < 0:
+        raise ValueError("Номер продолжения должен быть неотрицательным")
+    rng = np.random.default_rng([seed, index, 0])
+    future = np.random.default_rng([seed, index, 1 + continuation])
     label, typical, summer, sensitivity = CATEGORIES[rng.integers(len(CATEGORIES))]
     today = date(2027, 1, 1) + DAY * int(rng.integers(365))
     hour = int(rng.choice(HOURS))

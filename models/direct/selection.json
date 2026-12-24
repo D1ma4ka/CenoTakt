@@ -1,0 +1,69 @@
+{
+  "task": "direct-store1-v1",
+  "features": [
+    "position",
+    "lot_count",
+    "stock",
+    "other_stock",
+    "history_days",
+    "daily",
+    "sensitivity",
+    "hour",
+    "days_available",
+    "days_until_arrival",
+    "exposure",
+    "volume",
+    "stock_per_buyer",
+    "other_stock_per_buyer",
+    "total_stock_per_buyer",
+    "first_stock_per_buyer",
+    "last_stock_per_buyer",
+    "share_of_stock",
+    "before_overlap",
+    "overlap",
+    "after_overlap",
+    "first_surplus",
+    "last_surplus",
+    "remaining_per_buyer",
+    "relative_pace"
+  ],
+  "rate_grid": [
+    0,
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40,
+    45,
+    50
+  ],
+  "train": [
+    81017,
+    32000
+  ],
+  "train_lots": 49565,
+  "rate_counts": [
+    20260,
+    0,
+    71,
+    763,
+    1854,
+    2835,
+    3463,
+    6186,
+    10332,
+    3651,
+    150
+  ],
+  "models": {
+    "direct": "d4-t200.cbm",
+    "guarded": "d4-t200.cbm"
+  },
+  "sha256": {
+    "d4-t200.cbm": "e71b131432330c3fc1510068f4c67f711900c650ad76a8a710de93dc223195e7"
+  },
+  "basis_points": 50
+}

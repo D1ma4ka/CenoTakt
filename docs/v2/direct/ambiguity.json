@@ -1,0 +1,32 @@
+{
+  "seed": 81047,
+  "episodes": 800,
+  "continuations": 20,
+  "lots": 1264,
+  "perfect_lots": 144,
+  "optimistic_hit_pct": 64.4264,
+  "hoeffding_upper_95_pct": 69.9037,
+  "histogram_best_hits": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    6,
+    34,
+    80,
+    131,
+    132,
+    116,
+    112,
+    73,
+    53,
+    40,
+    44,
+    81,
+    73,
+    77,
+    67,
+    144
+  ]
+}

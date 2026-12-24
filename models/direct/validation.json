@@ -1,0 +1,432 @@
+{
+  "validation": [
+    81023,
+    2000
+  ],
+  "risk-2.0": {
+    "hits": 1645,
+    "lots": 3084,
+    "hit_pct": 53.3398,
+    "profit": "-2871063.15",
+    "cashback": "3103957.65"
+  },
+  "direct": [
+    {
+      "depth": 4,
+      "trees": 60,
+      "hits": 1726,
+      "lots": 3084,
+      "hit_pct": 55.9663,
+      "profit": "-3049575.45",
+      "cashback": "3149882.45"
+    },
+    {
+      "depth": 4,
+      "trees": 120,
+      "hits": 1725,
+      "lots": 3084,
+      "hit_pct": 55.9339,
+      "profit": "-3036972.4",
+      "cashback": "3170671.4"
+    },
+    {
+      "depth": 4,
+      "trees": 200,
+      "hits": 1747,
+      "lots": 3084,
+      "hit_pct": 56.6472,
+      "profit": "-3004074.95",
+      "cashback": "3176962.95"
+    },
+    {
+      "depth": 6,
+      "trees": 60,
+      "hits": 1722,
+      "lots": 3084,
+      "hit_pct": 55.8366,
+      "profit": "-3019590.875",
+      "cashback": "3132405.875"
+    },
+    {
+      "depth": 6,
+      "trees": 120,
+      "hits": 1728,
+      "lots": 3084,
+      "hit_pct": 56.0311,
+      "profit": "-2991581.25",
+      "cashback": "3150876.75"
+    },
+    {
+      "depth": 6,
+      "trees": 200,
+      "hits": 1717,
+      "lots": 3084,
+      "hit_pct": 55.6744,
+      "profit": "-2999169.35",
+      "cashback": "3133225.35"
+    }
+  ],
+  "guarded": [
+    {
+      "depth": 4,
+      "trees": 60,
+      "basis_points": 10,
+      "hits": 1644,
+      "lots": 3084,
+      "hit_pct": 53.3074,
+      "profit": "-2871324.2",
+      "cashback": "3107745.7"
+    },
+    {
+      "depth": 4,
+      "trees": 60,
+      "basis_points": 25,
+      "hits": 1648,
+      "lots": 3084,
+      "hit_pct": 53.4371,
+      "profit": "-2869934.7",
+      "cashback": "3119667.7"
+    },
+    {
+      "depth": 4,
+      "trees": 60,
+      "basis_points": 50,
+      "hits": 1683,
+      "lots": 3084,
+      "hit_pct": 54.572,
+      "profit": "-2865012.425",
+      "cashback": "3147565.925"
+    },
+    {
+      "depth": 4,
+      "trees": 60,
+      "basis_points": 100,
+      "hits": 1697,
+      "lots": 3084,
+      "hit_pct": 55.0259,
+      "profit": "-2874777.925",
+      "cashback": "3194001.925"
+    },
+    {
+      "depth": 4,
+      "trees": 60,
+      "basis_points": 200,
+      "hits": 1701,
+      "lots": 3084,
+      "hit_pct": 55.1556,
+      "profit": "-2887447.85",
+      "cashback": "3197255.35"
+    },
+    {
+      "depth": 4,
+      "trees": 60,
+      "basis_points": 500,
+      "hits": 1740,
+      "lots": 3084,
+      "hit_pct": 56.4202,
+      "profit": "-2930634.15",
+      "cashback": "3113597.15"
+    },
+    {
+      "depth": 4,
+      "trees": 120,
+      "basis_points": 10,
+      "hits": 1651,
+      "lots": 3084,
+      "hit_pct": 53.5344,
+      "profit": "-2870994.475",
+      "cashback": "3108239.475"
+    },
+    {
+      "depth": 4,
+      "trees": 120,
+      "basis_points": 25,
+      "hits": 1655,
+      "lots": 3084,
+      "hit_pct": 53.6641,
+      "profit": "-2869605.15",
+      "cashback": "3120188.65"
+    },
+    {
+      "depth": 4,
+      "trees": 120,
+      "basis_points": 50,
+      "hits": 1685,
+      "lots": 3084,
+      "hit_pct": 54.6368,
+      "profit": "-2869429.075",
+      "cashback": "3153435.075"
+    },
+    {
+      "depth": 4,
+      "trees": 120,
+      "basis_points": 100,
+      "hits": 1699,
+      "lots": 3084,
+      "hit_pct": 55.0908,
+      "profit": "-2880255.6",
+      "cashback": "3199944.6"
+    },
+    {
+      "depth": 4,
+      "trees": 120,
+      "basis_points": 200,
+      "hits": 1706,
+      "lots": 3084,
+      "hit_pct": 55.3178,
+      "profit": "-2891717.35",
+      "cashback": "3192739.85"
+    },
+    {
+      "depth": 4,
+      "trees": 120,
+      "basis_points": 500,
+      "hits": 1739,
+      "lots": 3084,
+      "hit_pct": 56.3878,
+      "profit": "-2932202.975",
+      "cashback": "3092099.475"
+    },
+    {
+      "depth": 4,
+      "trees": 200,
+      "basis_points": 10,
+      "hits": 1653,
+      "lots": 3084,
+      "hit_pct": 53.5992,
+      "profit": "-2870215.65",
+      "cashback": "3108678.65"
+    },
+    {
+      "depth": 4,
+      "trees": 200,
+      "basis_points": 25,
+      "hits": 1661,
+      "lots": 3084,
+      "hit_pct": 53.8586,
+      "profit": "-2867879.4",
+      "cashback": "3121935.9"
+    },
+    {
+      "depth": 4,
+      "trees": 200,
+      "basis_points": 50,
+      "hits": 1695,
+      "lots": 3084,
+      "hit_pct": 54.9611,
+      "profit": "-2869158.775",
+      "cashback": "3151575.775"
+    },
+    {
+      "depth": 4,
+      "trees": 200,
+      "basis_points": 100,
+      "hits": 1706,
+      "lots": 3084,
+      "hit_pct": 55.3178,
+      "profit": "-2877105.6",
+      "cashback": "3193671.1"
+    },
+    {
+      "depth": 4,
+      "trees": 200,
+      "basis_points": 200,
+      "hits": 1718,
+      "lots": 3084,
+      "hit_pct": 55.7069,
+      "profit": "-2886338.65",
+      "cashback": "3191802.65"
+    },
+    {
+      "depth": 4,
+      "trees": 200,
+      "basis_points": 500,
+      "hits": 1753,
+      "lots": 3084,
+      "hit_pct": 56.8418,
+      "profit": "-2924141.45",
+      "cashback": "3091018.45"
+    },
+    {
+      "depth": 6,
+      "trees": 60,
+      "basis_points": 10,
+      "hits": 1648,
+      "lots": 3084,
+      "hit_pct": 53.4371,
+      "profit": "-2871330.9",
+      "cashback": "3107486.9"
+    },
+    {
+      "depth": 6,
+      "trees": 60,
+      "basis_points": 25,
+      "hits": 1653,
+      "lots": 3084,
+      "hit_pct": 53.5992,
+      "profit": "-2869637.725",
+      "cashback": "3120893.225"
+    },
+    {
+      "depth": 6,
+      "trees": 60,
+      "basis_points": 50,
+      "hits": 1687,
+      "lots": 3084,
+      "hit_pct": 54.7017,
+      "profit": "-2870042",
+      "cashback": "3154587"
+    },
+    {
+      "depth": 6,
+      "trees": 60,
+      "basis_points": 100,
+      "hits": 1698,
+      "lots": 3084,
+      "hit_pct": 55.0584,
+      "profit": "-2880486.85",
+      "cashback": "3196717.35"
+    },
+    {
+      "depth": 6,
+      "trees": 60,
+      "basis_points": 200,
+      "hits": 1706,
+      "lots": 3084,
+      "hit_pct": 55.3178,
+      "profit": "-2893568.9",
+      "cashback": "3190614.4"
+    },
+    {
+      "depth": 6,
+      "trees": 60,
+      "basis_points": 500,
+      "hits": 1739,
+      "lots": 3084,
+      "hit_pct": 56.3878,
+      "profit": "-2915438.35",
+      "cashback": "3083402.85"
+    },
+    {
+      "depth": 6,
+      "trees": 120,
+      "basis_points": 10,
+      "hits": 1649,
+      "lots": 3084,
+      "hit_pct": 53.4695,
+      "profit": "-2870473.6",
+      "cashback": "3107454.6"
+    },
+    {
+      "depth": 6,
+      "trees": 120,
+      "basis_points": 25,
+      "hits": 1654,
+      "lots": 3084,
+      "hit_pct": 53.6316,
+      "profit": "-2868601.675",
+      "cashback": "3118676.675"
+    },
+    {
+      "depth": 6,
+      "trees": 120,
+      "basis_points": 50,
+      "hits": 1686,
+      "lots": 3084,
+      "hit_pct": 54.6693,
+      "profit": "-2868154.4",
+      "cashback": "3152332.4"
+    },
+    {
+      "depth": 6,
+      "trees": 120,
+      "basis_points": 100,
+      "hits": 1698,
+      "lots": 3084,
+      "hit_pct": 55.0584,
+      "profit": "-2877028.35",
+      "cashback": "3190011.35"
+    },
+    {
+      "depth": 6,
+      "trees": 120,
+      "basis_points": 200,
+      "hits": 1700,
+      "lots": 3084,
+      "hit_pct": 55.1232,
+      "profit": "-2895779.3",
+      "cashback": "3175872.8"
+    },
+    {
+      "depth": 6,
+      "trees": 120,
+      "basis_points": 500,
+      "hits": 1734,
+      "lots": 3084,
+      "hit_pct": 56.2257,
+      "profit": "-2916514.55",
+      "cashback": "3076516.05"
+    },
+    {
+      "depth": 6,
+      "trees": 200,
+      "basis_points": 10,
+      "hits": 1649,
+      "lots": 3084,
+      "hit_pct": 53.4695,
+      "profit": "-2868985.625",
+      "cashback": "3110638.125"
+    },
+    {
+      "depth": 6,
+      "trees": 200,
+      "basis_points": 25,
+      "hits": 1650,
+      "lots": 3084,
+      "hit_pct": 53.5019,
+      "profit": "-2867261.7",
+      "cashback": "3121578.7"
+    },
+    {
+      "depth": 6,
+      "trees": 200,
+      "basis_points": 50,
+      "hits": 1677,
+      "lots": 3084,
+      "hit_pct": 54.3774,
+      "profit": "-2866106.7",
+      "cashback": "3151190.2"
+    },
+    {
+      "depth": 6,
+      "trees": 200,
+      "basis_points": 100,
+      "hits": 1687,
+      "lots": 3084,
+      "hit_pct": 54.7017,
+      "profit": "-2874024.4",
+      "cashback": "3188596.9"
+    },
+    {
+      "depth": 6,
+      "trees": 200,
+      "basis_points": 200,
+      "hits": 1692,
+      "lots": 3084,
+      "hit_pct": 54.8638,
+      "profit": "-2891617.5",
+      "cashback": "3176928.5"
+    },
+    {
+      "depth": 6,
+      "trees": 200,
+      "basis_points": 500,
+      "hits": 1723,
+      "lots": 3084,
+      "hit_pct": 55.869,
+      "profit": "-2932255.925",
+      "cashback": "3067628.425"
+    }
+  ],
+  "matched_profit": true
+}
