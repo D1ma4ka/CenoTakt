@@ -1,5 +1,13 @@
 # Точка продолжения CenoTakt
 
+## CenoTakt 2.0 · этап 3, пауза после реализации моделей · 24 декабря 2026 года
+
+Рабочая копия `/workspace/integration`. Ветка `v2/03-untrained-models` от `57e001736536e284da52b6aa0f4765546f1812d5`. Код в `b7e0ac5d31ec392a6c3e0a63fe473e0e531cc520`, затем документация. Сверить `git status -sb`, `git rev-parse HEAD` и `git ls-remote origin refs/heads/v2/03-untrained-models`.
+
+По уточнению владельца добавлены только необученные LinearRegression, CatBoostRegressor и MLPRegressor. [Описание](docs/PRICING_ENGINE.md) · [Код](backend/app/modules/pricing/ml.py) · [Тесты](backend/tests/test_ml.py). Из backend выполнить `uv sync --locked --group ml` и `uv run --no-sync pytest -q tests/test_ml.py tests/test_risk.py`. Прошли 8 тестов, Ruff, проверки lock-файла и совместимости пакетов. Проверен импорт FastAPI без загрузки ML. Тестовые процессы завершены.
+
+Данные не искали, обучение не запускали. Веса, точность и работа с обученным экземпляром не проверялись. Приложение использует risk-1.0. До отдельной команды владельца не переходить к поиску данных, выбору признаков, обучению, сравнению или интеграции.
+
 ## CenoTakt 2.0 · остановка после этапа 2 · 24 декабря 2026 года
 
 Рабочая копия `/workspace/integration`. Ветка `v2/02-pricing-simulator` создана от `v2/01-audit-baseline` на `c2766a167f5e54dcd3c6f7705489e6c73c5e44bb`. [Протокол](docs/v2/stage2/PROTOCOL.md) в `9a92443`, проверенный код и тесты в `b207549d57185192bf7017861eff9ffb2a3750d2`. Следующий коммит содержит документацию и измерения. Сверить отправку по итоговому SHA через `git status -sb`, `git rev-parse HEAD` и `git ls-remote origin refs/heads/v2/02-pricing-simulator`. Не использовать старую копию на ветке work.
