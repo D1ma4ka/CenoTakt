@@ -1,0 +1,28 @@
+{
+  "synthetic": true,
+  "split": "pilot_24",
+  "seed": 92107,
+  "thinning_seed": 92113,
+  "episodes": 4800,
+  "lots": 7417,
+  "hits": {
+    "8": {
+      "linear": 5189,
+      "catboost": 5200,
+      "mlp": 5190,
+      "math": 5155,
+      "direct": 5203,
+      "guarded": 5183
+    }
+  },
+  "hit_percent": {
+    "8": {
+      "linear": 69.961,
+      "catboost": 70.109,
+      "mlp": 69.974,
+      "math": 69.502,
+      "direct": 70.15,
+      "guarded": 69.88
+    }
+  }
+}

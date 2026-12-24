@@ -30,8 +30,11 @@ uv run --no-sync python -m app.experiment.panel_models ../data/panel-run/observe
 uv run --no-sync python -m app.experiment.evaluate_panel ../data/panel-run validation ../data/panel-run/validation.json
 uv run --no-sync python -m app.experiment.evaluate_panel ../models stress ../data/panel-run/stress.json
 uv run --no-sync python -m app.experiment.evaluate_panel ../models test ../data/panel-run/test.json
+uv run --no-sync python -m app.experiment.panel_size ../models/observed ../data/panel-run/size.json
+uv run --no-sync python -m app.experiment.panel_size ../models/observed ../data/panel-run/pilot-size.json --split pilot_size
+uv run --no-sync python -m app.experiment.panel_size ../models/observed ../data/panel-run/pilot-24.json --split pilot_24
 ```
 
-Первые две команды Python обучают и проверяют новые экземпляры. Последние две проверяют зафиксированные веса. Повторять разбиения можно для воспроизводимости. Для нового выбора параметров нужен отдельный закрытый тест.
+Первые две команды Python обучают и проверяют новые экземпляры. Остальные проверяют зафиксированные веса. Последняя воспроизводит объём наблюдений для 24 магазинов. [Отчёт и ограничения](../../docs/v2/observed/REPORT.md). Повторять разбиения можно для воспроизводимости. Для нового выбора параметров нужен отдельный закрытый тест.
 
 Линейная регрессия и MLP хранятся в NPZ без pickle вместе с параметрами стандартизации. Два CatBoost используют CBM. Перед загрузкой проверяются схема, версия и контрольная сумма. Математический вариант не имеет весов. Прямой и ограниченный варианты используют один классификатор с разными правилами выбора совместного плана.
