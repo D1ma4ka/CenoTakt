@@ -343,3 +343,45 @@ def test_reset_only_demo(shops, tmp_path):
     assert client.get("store/report").json() is None
     assert not client.get("overview").json()["scenarios"]
     assert demo.get("store/report").json()["series"]
+
+
+def test_auto_cap_and_checkout_price_are_store_scoped(shops):
+    key, _ = shops
+    a, b = register(key), register(key)
+    today = date.today().isoformat()
+    item = {
+        "name": "Батон",
+        "category": "Хлеб",
+        "producer": "Пекарня",
+        "gtin": "00000000000017",
+        "batches": [
+            {
+                "made": today,
+                "expires": today,
+                "quantity": 50,
+                "base": "100.00",
+                "cost": "60.00",
+            }
+        ],
+    }
+    public = visitor()
+
+    def offer(client):
+        slug = client.get("auth/me").json()["store"]["slug"]
+        return public.get("customer?store=" + slug).json()["offers"][0]["offer"]
+
+    for client in (a, b):
+        assert client.post("products", json=item).status_code == 201
+    original = offer(a)
+    assert original["base"] == "100.00" and original["saving"] != "0.00"
+    assert offer(b) == original
+
+    # В auto сохраняются общие границы плана, хотя сами правила не действуют.
+    assert a.put("pricing", json={"cap": 0}).is_success
+    state = a.get("overview").json()
+    assert state["pricing_mode"] == "auto"
+    lot = state["products"][0]["batches"][0]
+    updated = offer(a)
+    assert updated["price"] == updated["base"] == lot["base"] == original["base"]
+    assert updated["saving"] == lot["offer"]["saving"] == "0.00"
+    assert offer(b) == original
