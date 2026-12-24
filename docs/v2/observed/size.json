@@ -1,0 +1,60 @@
+{
+  "synthetic": true,
+  "split": "stress",
+  "seed": 92051,
+  "thinning_seed": 92061,
+  "episodes": 600,
+  "lots": 928,
+  "hits": {
+    "5": {
+      "linear": 634,
+      "catboost": 646,
+      "mlp": 640,
+      "math": 634,
+      "direct": 637,
+      "guarded": 637
+    },
+    "10": {
+      "linear": 676,
+      "catboost": 679,
+      "mlp": 680,
+      "math": 677,
+      "direct": 677,
+      "guarded": 676
+    },
+    "20": {
+      "linear": 711,
+      "catboost": 708,
+      "mlp": 697,
+      "math": 707,
+      "direct": 711,
+      "guarded": 711
+    }
+  },
+  "hit_percent": {
+    "5": {
+      "linear": 68.319,
+      "catboost": 69.612,
+      "mlp": 68.966,
+      "math": 68.319,
+      "direct": 68.642,
+      "guarded": 68.642
+    },
+    "10": {
+      "linear": 72.845,
+      "catboost": 73.168,
+      "mlp": 73.276,
+      "math": 72.953,
+      "direct": 72.953,
+      "guarded": 72.845
+    },
+    "20": {
+      "linear": 76.616,
+      "catboost": 76.293,
+      "mlp": 75.108,
+      "math": 76.185,
+      "direct": 76.616,
+      "guarded": 76.616
+    }
+  }
+}
