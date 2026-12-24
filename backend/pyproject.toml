@@ -25,6 +25,11 @@ dev = [
     "httpx2>=2.18.1",
     "numpy>=2",
 ]
+ml = [
+    "catboost>=1.2.8,<2",
+    "numpy>=2",
+    "scikit-learn>=1.7,<2",
+]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 
