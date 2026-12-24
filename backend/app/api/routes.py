@@ -7,7 +7,16 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
 from app.api.auth import DB, RawDB
-from app.models.tables import Link, Log, Product, Saved, Shop, State
+from app.models.tables import (
+    AdviceChange,
+    Batch,
+    Link,
+    Log,
+    Product,
+    Saved,
+    Shop,
+    State,
+)
 from app.modules.analytics.ledger import report
 from app.modules.analytics.metrics import active, metrics, totals
 from app.modules.datamatrix.parser import parse
@@ -17,6 +26,7 @@ from app.modules.pricing.engine import Experiment, Plan, metadata, simulate
 from app.repositories.catalog import current, update
 from app.schemas.base import Data
 from app.schemas.catalog import ProductData, Scan, Scenario
+from app.services.advice import snapshot_advice
 from app.services.demo import history, seed, snapshot
 from app.services.offers import catalog as build_catalog
 
@@ -59,7 +69,9 @@ def commit(db, message):
     sid = db.info["store"]
     db.get(Shop, sid).revision += 1
     db.add(Log(store_id=sid, message=message))
-    snapshot(db, date.today(), totals(active(catalog(db, current(db)))))
+    items = catalog(db, current(db))
+    snapshot(db, date.today(), totals(active(items)))
+    snapshot_advice(db, items)
     db.commit()
     return {"ok": True}
 
@@ -106,6 +118,27 @@ def overview(db: DB):
             .limit(12)
         ).all(),
     }
+
+
+@router.get("/batches/{key}/recommendations")
+def recommendations(key: int, db: DB):
+    sid = db.info["store"]
+    if (
+        db.scalar(
+            select(Batch.id)
+            .join(Product)
+            .where(Batch.id == key, Product.store_id == sid)
+        )
+        is None
+    ):
+        raise HTTPException(404, "Партия не найдена")
+    changes = db.scalars(
+        select(AdviceChange)
+        .where(AdviceChange.store_id == sid, AdviceChange.batch_id == key)
+        .order_by(AdviceChange.id.desc())
+        .limit(30)
+    )
+    return [{"id": row.id, "at": row.at, **row.payload} for row in changes]
 
 
 @router.get("/products")

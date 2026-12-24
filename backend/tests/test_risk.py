@@ -36,3 +36,17 @@ def test_availability():
     assert recommend(replace(lot, sold=None, observed=2)).status == "fallback"
     assert recommend(replace(lot, sold=0)).saving == 0
     assert recommend(replace(lot, stock=1)).saving == 0
+
+
+def test_forecast_uses_only_observed_pace_and_same_recommendation():
+    from app.modules.pricing.risk import assess
+
+    advice, f = assess(lot)
+    assert advice == recommend(lot)
+    assert 0 < f["sales_p10"] <= f["sales"] <= f["sales_p90"] <= lot.stock
+    assert f["sales"] + f["waste"] == lot.stock
+    assert assess(replace(lot, sold=None))[1] is None
+    assert assess(replace(lot, stock=0))[1] is None
+    zero = assess(replace(lot, sold=0))[1]
+    assert zero["profit"] == -lot.cost * lot.stock
+    assert zero["cashback"] == zero["sales"] == 0

@@ -3,7 +3,7 @@ from decimal import Decimal as D
 
 from app.modules.inventory.status import OBSERVATION_DAYS, status
 from app.modules.pricing.engine import Quote, money, quote
-from app.modules.pricing.risk import Evidence, recommend
+from app.modules.pricing.risk import Evidence, assess
 
 
 def render(product, plan, today: date, mode, data, linked, advise=None):
@@ -39,10 +39,11 @@ def render(product, plan, today: date, mode, data, linked, advise=None):
         days = (b.expires - today).days
         x = evidence[b.id]
         base, seen, sold = x.base, x.observed, x.sold
+        risk_forecast = None
         if b.id in recommendations:
             rec, parameters, forecast = recommendations[b.id]
         else:
-            rec = recommend(x)
+            rec, risk_forecast = assess(x)
             parameters = {
                 "fallback_reason": reason if rec.price is not None else rec.reasons[0]
             }
@@ -66,6 +67,7 @@ def render(product, plan, today: date, mode, data, linked, advise=None):
                 "expiry_source": b.source,
                 "recommendation": rec,
                 "forecast": forecast,
+                "risk_forecast": risk_forecast,
                 "calculation": {
                     "date": today,
                     "observed": seen,

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_CEILING
 from decimal import Decimal as D
+from statistics import quantiles
 from typing import Literal
 
 from app.modules.pricing.engine import discount, money
@@ -80,11 +81,16 @@ def uplift(rate: D) -> D:
 
 
 def recommend(x: Evidence, strength: int = 90) -> Recommendation:
+    return assess(x, strength, with_forecast=False)[0]
+
+
+def assess(x: Evidence, strength: int = 90, *, with_forecast: bool = True):
+    """Те же семь сценариев, что и при выборе ставки. Для резерва оценки нет."""
     reason = blocked(x)
     if reason:
         return Recommendation(
             status="unavailable", price=None, saving=None, reasons=[reason]
-        )
+        ), None
     assert x.expires
     days = (x.expires - x.today).days
     life = max(1, (x.expires - x.made).days)
@@ -107,13 +113,30 @@ def recommend(x: Evidence, strength: int = 90) -> Recommendation:
     factor = D(RESPONSE.get(x.category, 100)) * strength / 10000 * (1 + age)
     demands = [max(D(0), pace + spread * n / 10) * (days + 1) for n in SHOCKS]
 
-    def result(p):
+    def scenarios(p):
         mult = 1 + factor * uplift((x.base - p) / x.base)
-        sales = sum(min(D(x.stock), d * mult) for d in demands) / len(demands)
+        return [min(D(x.stock), d * mult) for d in demands]
+
+    def result(p):
+        sales = sum(scenarios(p)) / len(demands)
         return sales * p - x.cost * x.stock
 
     price = max(prices, key=result)
     reasons.append("Максимум ожидаемого результата в границах плана")
-    return Recommendation(
+    advice = Recommendation(
         status=status, price=money(price), saving=money(x.base - price), reasons=reasons
     )
+
+    if not with_forecast or status != "ok":
+        return advice, None
+    samples = scenarios(price)
+    sales = sum(samples) / len(samples)
+    deciles = quantiles(samples, n=10, method="inclusive")
+    return advice, {
+        "sales": money(sales),
+        "sales_p10": money(deciles[0]),
+        "sales_p90": money(deciles[-1]),
+        "waste": money(D(x.stock) - sales),
+        "cashback": money((x.base - price) * sales),
+        "profit": money(price * sales - x.cost * x.stock),
+    }

@@ -143,3 +143,14 @@ class DemandSignal(Owned, Base):
     category: Mapped[str]
     source: Mapped[str]
     payload: Mapped[dict] = mapped_column(JSON)
+
+
+class AdviceChange(Owned, Base):
+    """Снимок рекомендации и предложения действующей партии после записи."""
+
+    __tablename__ = "advice_changes"
+    __table_args__ = (Index("ix_advice_latest", "store_id", "batch_id", "id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    batch_id: Mapped[int] = mapped_column(ForeignKey("batches.id", ondelete="CASCADE"))
+    at: Mapped[datetime]
+    payload: Mapped[dict] = mapped_column(JSON)

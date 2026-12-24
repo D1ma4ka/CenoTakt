@@ -264,3 +264,34 @@ def test_unavailable_or_outside_model_domain(store, ends, category):
     assert batch["calculation"]["fallback_reason"]
     if ends[0] == -1:
         assert batch["offer"] is None
+
+
+def test_advice_changes_are_private_deduplicated_and_transactional(store):
+    c, _, new_account, visitor = store
+    path = create(c)
+    b = c.get(path).json()["batches"][0]
+    history = f"batches/{b['id']}/recommendations"
+    assert visitor().get(history).status_code == 401
+    assert new_account().get(history).status_code == 404
+    first = c.get(history).json()
+    assert len(first) == 1 and first[0]["recommendation"] == b["recommendation"]
+    assert c.get("overview").is_success and c.get(history).json() == first
+    assert c.put(path + "/demand", json=panel()).is_success
+    assert c.put(path + "/demand", json=panel()).is_success
+    assert c.put("pricing/mode", json={"pricing_mode": "rules"}).is_success
+    latest = c.get(path).json()["batches"][0]
+    rows = c.get(history).json()
+    assert len(rows) == 3 and rows[-1] == first[0]
+    assert rows[0]["mode"] == "rules" and rows[1]["mode"] == "auto"
+    assert rows[0]["applied_saving"] == latest["offer"]["saving"]
+    assert rows[0]["recommendation"] == latest["recommendation"]
+    assert (
+        c.post(path + "/sales", json=purchase(latest) | {"quantity": 99}).status_code
+        == 409
+    )
+    assert c.get(history).json() == rows
+    assert c.delete(path).is_success
+    assert c.get(history).status_code == 404
+    other = create(c)
+    assert other
+    assert len(c.get(history).json()) == 1

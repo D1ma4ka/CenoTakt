@@ -8,6 +8,7 @@ from app.models.tables import Batch, History, Link, Log, Movement, Product, Save
 from app.modules.analytics.metrics import active, totals
 from app.modules.datamatrix.parser import check_digit
 from app.modules.pricing.engine import Experiment, Plan, Rule, quote
+from app.services.advice import snapshot_advice
 
 GROUPS = [
     (
@@ -184,5 +185,7 @@ def seed(db, today: date, *, expanded=False):
         extend(db, today)
     from app.services.offers import catalog
 
-    snapshot(db, today, totals(active(catalog(db, plan, today))))
+    items = catalog(db, plan, today)
+    snapshot(db, today, totals(active(items)))
+    snapshot_advice(db, items)
     db.commit()
