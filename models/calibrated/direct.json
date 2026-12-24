@@ -1,0 +1,27 @@
+{
+  "task": "calibrated-1",
+  "features": [
+    "rate",
+    "position",
+    "lots",
+    "supply",
+    "volume",
+    "overlap",
+    "lift30",
+    "lift50",
+    "gap",
+    "rank",
+    "gap_zero",
+    "neighbors",
+    "other_rate",
+    "share",
+    "traffic",
+    "precision",
+    "rate_margin"
+  ],
+  "rows": 272921,
+  "lots": 24811,
+  "sha256": "65b2ed961d18a57adb3c63161038d922f08c7f65c495e05fb73a67a9114c23ef",
+  "guard_bp": 50,
+  "calibration_sha256": "4c5ba00af8599cfed0015e719f55f1f0915eebd88ac53ad6650b3ebcb73dae52"
+}
