@@ -1,0 +1,59 @@
+{
+  "synthetic": true,
+  "version": "precision-1/mlp-1.0/623c09c125d9",
+  "policy": "intraday-1",
+  "seed": 124109,
+  "episodes": 500,
+  "trials": 40,
+  "hours": [
+    8,
+    13,
+    17
+  ],
+  "stable": {
+    "fixed": {
+      "profit": "-1779181.8",
+      "cashback": "502063.8",
+      "waste": "12936.25"
+    },
+    "stock": {
+      "profit": "-1774759.875",
+      "cashback": "512378.875",
+      "waste": "12871.9",
+      "change_pct": 18.775
+    },
+    "feedback": {
+      "profit": "-1776016.125",
+      "cashback": "514727.625",
+      "waste": "12867",
+      "change_pct": 21.865
+    },
+    "gain_ci95_rub": [
+      "1619.7",
+      "4846.075"
+    ]
+  },
+  "shift": {
+    "fixed": {
+      "profit": "-1801036.975",
+      "cashback": "539835.475",
+      "waste": "12871.5"
+    },
+    "stock": {
+      "profit": "-1789357.75",
+      "cashback": "538118.75",
+      "waste": "12825.65",
+      "change_pct": 21.35
+    },
+    "feedback": {
+      "profit": "-1786092.525",
+      "cashback": "533433.025",
+      "waste": "12831.725",
+      "change_pct": 24.37
+    },
+    "gain_ci95_rub": [
+      "9372.375",
+      "21465.45"
+    ]
+  }
+}
