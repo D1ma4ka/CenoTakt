@@ -1,0 +1,44 @@
+{
+  "synthetic": true,
+  "split": "pilot_size",
+  "seed": 92073,
+  "thinning_seed": 92077,
+  "episodes": 2400,
+  "lots": 3736,
+  "hits": {
+    "5": {
+      "linear": 2517,
+      "catboost": 2547,
+      "mlp": 2543,
+      "math": 2491,
+      "direct": 2525,
+      "guarded": 2526
+    },
+    "10": {
+      "linear": 2675,
+      "catboost": 2698,
+      "mlp": 2671,
+      "math": 2651,
+      "direct": 2690,
+      "guarded": 2688
+    }
+  },
+  "hit_percent": {
+    "5": {
+      "linear": 67.372,
+      "catboost": 68.175,
+      "mlp": 68.067,
+      "math": 66.676,
+      "direct": 67.586,
+      "guarded": 67.612
+    },
+    "10": {
+      "linear": 71.601,
+      "catboost": 72.216,
+      "mlp": 71.494,
+      "math": 70.958,
+      "direct": 72.002,
+      "guarded": 71.949
+    }
+  }
+}

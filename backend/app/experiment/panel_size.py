@@ -11,13 +11,13 @@ from app.experiment.panel_models import NAMES, decisions, load
 from app.experiment.store_world import play
 from app.experiment.training import write_json
 
-SIZES = (5, 10, 20)
-SEED = 92061
+SIZES = {"stress": (5, 10, 20), "pilot_size": (5, 10), "pilot_24": (8,)}
+SEEDS = {"stress": 92061, "pilot_size": 92077, "pilot_24": 92113}
 
 
-def subset(full, index, shops, *, seed=SEED):
+def subset(full, index, shops, *, seed=SEEDS["stress"]):
     """Пуассоновское прореживание. Каждый счётчик сокращается независимо."""
-    if shops not in SIZES or full.store_days != 50 * 28:
+    if shops not in (5, 8, 10, 20) or full.store_days != 50 * 28:
         raise ValueError("Неподдерживаемый размер группы")
     rng = np.random.default_rng([seed, index, shops])
     probability = shops / 50
@@ -31,10 +31,10 @@ def subset(full, index, shops, *, seed=SEED):
 
 
 def evaluate(root, out, split="stress"):
-    if split not in ("stress", "pilot_size"):
+    if split not in SIZES:
         raise ValueError("Разбиение не предназначено для оценки объёма")
-    sizes = SIZES if split == "stress" else (5, 10)
-    thinning_seed = SEED if split == "stress" else 92077
+    sizes = SIZES[split]
+    thinning_seed = SEEDS[split]
     models = load(root)
     hits = {size: dict.fromkeys(NAMES, 0) for size in sizes}
     seed, count = SPLITS[split]
@@ -75,6 +75,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("models", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--split", choices=("stress", "pilot_size"), default="stress")
+    parser.add_argument("--split", choices=tuple(SIZES), default="stress")
     args = parser.parse_args()
     evaluate(args.models, args.out, args.split)

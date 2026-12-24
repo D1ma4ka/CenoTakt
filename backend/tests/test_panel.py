@@ -12,6 +12,7 @@ pytest.importorskip("sklearn", exc_type=ModuleNotFoundError)
 
 from app.experiment import cashback, direct, evaluate_panel, panel_models, panel_pricing
 from app.experiment.observed_world import SPLITS, Panel, sample
+from app.experiment.panel_size import subset
 from app.experiment.store_world import draw, play
 from app.experiment.world import RATES
 
@@ -129,3 +130,16 @@ def test_no_competing_double_purchase():
 def test_paired_interval_is_by_episode():
     result = evaluate_panel.intervals([[2, 2, 1]] * 3)
     assert result == {"hit_ci95_pct": [100, 100], "gain_ci95_pp": [50, 50]}
+
+
+def test_smaller_panel_preserves_units_and_only_removes_observations():
+    _, panel, _ = sample("stress", 0)
+    for shops in (5, 8, 10, 20):
+        x = subset(panel, 0, shops)
+        assert x.store_days == 28 * shops
+        assert 0 < x.visitors_before <= panel.visitors_before
+        assert 0 < x.visitors_reference <= panel.visitors_reference
+        assert np.all((0 <= x.sales) & (x.sales <= panel.sales))
+        np.testing.assert_array_equal(x.sales, subset(panel, 0, shops).sales)
+    with pytest.raises(ValueError):
+        subset(panel, 0, 0)
