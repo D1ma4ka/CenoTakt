@@ -1,0 +1,141 @@
+{
+  "model": "risk-1.0",
+  "source": "P3 synthetic replay",
+  "results_sha256": "7da6fdb35a0af489e014ab7c1dafc68ffa2df7a741cd2ca5243a7d04beb9345d",
+  "splits_seed_size": {
+    "dev": [
+      137,
+      2400
+    ],
+    "validation": [
+      271,
+      600
+    ],
+    "test": [
+      593,
+      1200
+    ]
+  },
+  "trials_per_lot": 40,
+  "rates_percent": [
+    0,
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40,
+    45,
+    50
+  ],
+  "stock_units": 51028,
+  "purchase_rub": 7006451,
+  "scores": {
+    "base": {
+      "n": 1200,
+      "hits": 559,
+      "loss": "763445.85",
+      "waste": "19735.075",
+      "cash": "0.0",
+      "nonzero": 0,
+      "missing_history": 187,
+      "mae": "30.51",
+      "percent": "46.583",
+      "profit_rub": "-455148.50",
+      "sales_units": "31292.925"
+    },
+    "risk": {
+      "n": 1200,
+      "hits": 887,
+      "loss": "73657.275",
+      "waste": "11083.425",
+      "cash": "1103041.425",
+      "nonzero": 608,
+      "missing_history": 187,
+      "mae": "4.604",
+      "percent": "73.917",
+      "profit_rub": "234640.075",
+      "sales_units": "39944.575"
+    },
+    "network": {
+      "n": 1200,
+      "hits": 681,
+      "loss": "156721.025",
+      "waste": "12138.85",
+      "cash": "955726.175",
+      "nonzero": 662,
+      "missing_history": 187,
+      "mae": "8.952",
+      "percent": "56.75",
+      "profit_rub": "151576.325",
+      "sales_units": "38889.15"
+    },
+    "step": {
+      "n": 1200,
+      "hits": 564,
+      "loss": "462898.85",
+      "waste": "14447.925",
+      "cash": "807162.0",
+      "nonzero": 569,
+      "missing_history": 187,
+      "mae": "19.676",
+      "percent": "47.0",
+      "profit_rub": "-154601.50",
+      "sales_units": "36580.075"
+    },
+    "linear": {
+      "n": 1200,
+      "hits": 495,
+      "loss": "450547.0",
+      "waste": "13449.1",
+      "cash": "995401.65",
+      "nonzero": 762,
+      "missing_history": 187,
+      "mae": "19.768",
+      "percent": "41.25",
+      "profit_rub": "-142249.65",
+      "sales_units": "37578.9"
+    },
+    "oracle": {
+      "n": 1200,
+      "hits": 1200,
+      "loss": "0.0",
+      "waste": "10301.775",
+      "cash": "1193937.15",
+      "nonzero": 641,
+      "missing_history": 187,
+      "mae": "0.0",
+      "percent": "100.0",
+      "profit_rub": "308297.35",
+      "sales_units": "40726.225"
+    }
+  },
+  "risk_by_history": {
+    "ok": {
+      "n": 1013,
+      "hits": 794,
+      "exact": 794,
+      "above_optimal_rate": 85,
+      "below_optimal_rate": 134,
+      "zero_optimum": 474,
+      "cashback_at_zero_optimum": 8,
+      "zero_at_positive_optimum": 12,
+      "absolute_error_rub": "2725.00",
+      "loss_rub": "19718.150"
+    },
+    "fallback": {
+      "n": 187,
+      "hits": 93,
+      "exact": 93,
+      "above_optimal_rate": 28,
+      "below_optimal_rate": 66,
+      "zero_optimum": 85,
+      "cashback_at_zero_optimum": 6,
+      "zero_at_positive_optimum": 35,
+      "absolute_error_rub": "2800.00",
+      "loss_rub": "53939.125"
+    }
+  }
+}
