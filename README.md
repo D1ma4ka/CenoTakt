@@ -1,6 +1,6 @@
 # CenoTakt · P3
 
-**CenoTakt 2.0 · Этап 3, модели без обучения.** Ветка `v2/03-untrained-models` содержит [линейную регрессию, CatBoost и нейросеть](backend/app/modules/pricing/ml.py). Для проверки конструкторов из корня выполните `(cd backend && uv sync --locked --group ml && uv run --no-sync pytest -q tests/test_ml.py)`. Обычному приложению группа `ml` не требуется. [Интерфейс моделей](docs/PRICING_ENGINE.md).
+**CenoTakt 2.0 · Этап 3, обученные модели.** Ветка `v2/03-trained-models`. [Результаты и команды](docs/v2/stage3/REPORT.md) · [Веса](models/v3/README.md) · [Протокол](docs/v2/stage3/PROTOCOL.md). Для проверки шести комплектов весов из корня выполните `(cd backend && uv sync --locked --group ml && uv run --no-sync pytest -q tests/test_training.py)`. На продажах FreshRetailNet по MAE выбран CatBoost. В симуляторе по прибыли лидирует risk-2.0. Веб-приложение остаётся на risk-1.0, группа ml для него необязательна.
 
 **CenoTakt 2.0 · Этап 2.** В ветке `v2/02-pricing-simulator` доступны математическая модель risk-2.0 и автономный экономический симулятор. Для новой копии замените имя ветки в команде клонирования ниже на `v2/02-pricing-simulator`. Быстрый пример из корня при установленном uv и Python 3.12
 
