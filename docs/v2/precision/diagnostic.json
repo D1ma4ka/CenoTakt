@@ -1,0 +1,112 @@
+{
+  "synthetic": true,
+  "seed": 113177,
+  "continuations": 16,
+  "trials": 40,
+  "all": {
+    "episodes": 1800,
+    "lots": 2793,
+    "perfect_lots": 1151,
+    "optimistic_hit_pct": 81.4335,
+    "hoeffding_upper_95_pct": 85.1517,
+    "histogram_best_hits": [
+      0,
+      0,
+      0,
+      1,
+      4,
+      18,
+      38,
+      78,
+      175,
+      207,
+      221,
+      200,
+      189,
+      179,
+      156,
+      176,
+      1151
+    ]
+  },
+  "regimes": {
+    "low": {
+      "episodes": 253,
+      "lots": 382,
+      "perfect_lots": 42,
+      "optimistic_hit_pct": 67.7683,
+      "hoeffding_upper_95_pct": 77.9604,
+      "histogram_best_hits": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        8,
+        14,
+        26,
+        52,
+        40,
+        57,
+        39,
+        25,
+        31,
+        23,
+        24,
+        42
+      ]
+    },
+    "normal": {
+      "episodes": 1266,
+      "lots": 1975,
+      "perfect_lots": 839,
+      "optimistic_hit_pct": 82.4177,
+      "hoeffding_upper_95_pct": 86.8275,
+      "histogram_best_hits": [
+        0,
+        0,
+        0,
+        1,
+        3,
+        10,
+        21,
+        46,
+        108,
+        145,
+        144,
+        143,
+        144,
+        126,
+        116,
+        129,
+        839
+      ]
+    },
+    "high": {
+      "episodes": 281,
+      "lots": 436,
+      "perfect_lots": 270,
+      "optimistic_hit_pct": 88.9478,
+      "hoeffding_upper_95_pct": 98.3588,
+      "histogram_best_hits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        6,
+        15,
+        22,
+        20,
+        18,
+        20,
+        22,
+        17,
+        23,
+        270
+      ]
+    }
+  }
+}

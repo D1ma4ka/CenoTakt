@@ -1,0 +1,23 @@
+{
+  "task": "precision-1",
+  "model": "mlp-1.0",
+  "features": [
+    "lift30",
+    "lift50",
+    "rate",
+    "sq",
+    "cube",
+    "lift30_sq",
+    "lift30_cube",
+    "lift50_sq",
+    "lift50_cube",
+    "uncertainty",
+    "curvature",
+    "uncertainty_rate",
+    "uncertainty_curve"
+  ],
+  "rows": 176000,
+  "epochs": 14,
+  "layers": 3,
+  "sha256": "bfd2e62c008d66119fa4e5066f3aa86ea4c90ac73cba6461bc9505f41ef2b939"
+}

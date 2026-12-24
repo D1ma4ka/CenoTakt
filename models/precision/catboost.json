@@ -1,0 +1,21 @@
+{
+  "task": "precision-1",
+  "model": "catboost-1.0",
+  "features": [
+    "lift30",
+    "lift50",
+    "rate",
+    "sq",
+    "cube",
+    "lift30_sq",
+    "lift30_cube",
+    "lift50_sq",
+    "lift50_cube",
+    "uncertainty",
+    "curvature",
+    "uncertainty_rate",
+    "uncertainty_curve"
+  ],
+  "rows": 176000,
+  "sha256": "c2f6652dce49aec10cb6d42dee1d477f33fd9f8ff7dd8efacf3e7aa5b326cc12"
+}

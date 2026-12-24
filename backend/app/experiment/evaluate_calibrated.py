@@ -1,4 +1,4 @@
-"""Парное сравнение с observed-1 при одинаковых данных о трафике и акциях."""
+"""Парное сравнение двух поколений при одинаковых данных о трафике и акциях."""
 
 import argparse
 import json
@@ -16,11 +16,22 @@ from app.experiment.world import TRIALS
 SPLITS = ("validation", "stress", "test")
 
 
-def score(ep, panel, streams, previous, current):
+def comparison(name):
+    if name == "calibrated":
+        return "observed", panel_models, calibrated
+    if name == "precision":
+        from app.experiment import precision
+
+        return "calibrated", calibrated, precision
+    raise ValueError("Неизвестный вариант сравнения")
+
+
+def score(ep, panel, streams, previous, current, *, variant="calibrated"):
+    _, old, new = comparison(variant)
     plans = {}
     for prefix, module, models in (
-        ("old_", panel_models, previous),
-        ("new_", calibrated, current),
+        ("old_", old, previous),
+        ("new_", new, current),
     ):
         for name, result in module.decisions(ep, panel, models).items():
             plans[prefix + name] = result
@@ -46,14 +57,15 @@ def score(ep, panel, streams, previous, current):
 
 
 def block(args):
-    root, split, start, end = args
-    previous = panel_models.load(root / "observed")
-    current = calibrated.load(root / "calibrated")
+    root, split, start, end, variant = args
+    baseline, old, new = comparison(variant)
+    previous = old.load(root / baseline)
+    current = new.load(root / variant)
     totals = defaultdict(Counter)
     paired = defaultdict(list)
     for i in range(start, end):
-        ep, panel, streams = calibrated.sample(split, i)
-        rows = score(ep, panel, streams, previous, current)
+        ep, panel, streams = new.sample(split, i)
+        rows = score(ep, panel, streams, previous, current, variant=variant)
         n = len(ep.supplies)
         for group in ("all", streams.regime, "single" if n == 1 else "competing"):
             for name, row in rows.items():
@@ -65,10 +77,10 @@ def block(args):
     return totals, paired
 
 
-def choose(totals):
+def choose(totals, prefix="new_"):
     # При равенстве попаданий предпочтительнее меньший убыток и меньшая выплата.
     def key(name):
-        row = totals["all", "new_" + name]
+        row = totals["all", prefix + name]
         return row["hits"], row["profit"], -row["cashback"]
 
     return {
@@ -77,21 +89,36 @@ def choose(totals):
     }
 
 
-def evaluate(root, split, out):
+def evaluate(root, split, out, *, variant="calibrated"):
     if split not in SPLITS:
         raise ValueError("Для сравнения нужна отложенная выборка")
-    seed, count = calibrated.SPLITS[split]
+    baseline, old, new = comparison(variant)
+    seed, count = new.SPLITS[split]
+    if variant == "precision":
+        manifests = {
+            f"{folder}/{name}.json": training.digest(root / folder / f"{name}.json")
+            for folder in (baseline, variant)
+            for name in (*panel_models.REGRESSORS, "direct")
+        }
     if split != "validation":
-        validation = json.loads((root / "calibrated" / "validation.json").read_text())
+        validation = json.loads((root / variant / "validation.json").read_text())
         if (
-            validation["version"] != calibrated.VERSION
+            validation["version"] != new.VERSION
+            or validation["baseline"] != old.VERSION
             or validation["split"] != "validation"
         ):
             raise ValueError("Нужен выбор моделей на валидации")
         selection = validation["selection"]
+        if variant == "precision":
+            if manifests != validation["manifests"]:
+                raise ValueError("После валидации изменился набор моделей")
+            baseline_selection = validation["baseline_selection"]
     totals = defaultdict(Counter)
     paired = defaultdict(list)
-    tasks = [(root, split, 0, count // 2), (root, split, count // 2, count)]
+    tasks = [
+        (root, split, 0, count // 2, variant),
+        (root, split, count // 2, count, variant),
+    ]
     with ProcessPoolExecutor(max_workers=2, mp_context=get_context("spawn")) as workers:
         for partial, pairs in workers.map(block, tasks):
             for key, row in partial.items():
@@ -100,6 +127,7 @@ def evaluate(root, split, out):
                 paired[name].extend(values)
     if split == "validation":
         selection = choose(totals)
+        baseline_selection = choose(totals, "old_")
     scores = defaultdict(dict)
     for (group, name), row in totals.items():
         scores[group][name] = (
@@ -112,8 +140,8 @@ def evaluate(root, split, out):
     ):
         raise ValueError("Разные знаменатели")
     result = {
-        "version": calibrated.VERSION,
-        "baseline": panel_models.VERSION,
+        "version": new.VERSION,
+        "baseline": old.VERSION,
         "synthetic": True,
         "split": split,
         "seed": seed,
@@ -126,6 +154,26 @@ def evaluate(root, split, out):
         "paired": {k: evaluate_panel.intervals(values) for k, values in paired.items()},
         "scores": dict(scores),
     }
+    if variant == "precision":
+        result["manifests"] = manifests
+        result["baseline_selection"] = baseline_selection
+        current_key, previous_key = (
+            selection["accuracy"],
+            baseline_selection["accuracy"],
+        )
+        # У сравниваемых поколений могут быть разные лидеры на валидации.
+        if current_key == previous_key:
+            result["selected_pair"] = result["paired"][current_key]
+        else:
+            result["selected_pair"] = evaluate_panel.intervals(
+                [
+                    [a[0], a[1], b[2]]
+                    for a, b in zip(
+                        paired[current_key], paired[previous_key], strict=True
+                    )
+                ]
+            )
+        print("Прежний выбор", baseline_selection, result["selected_pair"])
     training.write_json(out, result)
     print(split, selection, all_rows["oracle"]["lots"])
     for name in panel_models.NAMES:
@@ -145,5 +193,8 @@ if __name__ == "__main__":
     parser.add_argument("models", type=Path)
     parser.add_argument("split", choices=SPLITS)
     parser.add_argument("out", type=Path)
+    parser.add_argument(
+        "--variant", choices=("calibrated", "precision"), default="calibrated"
+    )
     args = parser.parse_args()
-    evaluate(args.models, args.split, args.out)
+    evaluate(args.models, args.split, args.out, variant=args.variant)

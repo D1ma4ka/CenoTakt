@@ -33,7 +33,7 @@ class Context:
     base: int
 
 
-def describe(ep, panel):
+def describe(ep, panel, *, calendar_fn=calendar):
     lots = [s.lot for s in ep.supplies]
     if len(lots) not in (1, 2) or len({lot.base for lot in lots}) != 1:
         raise ValueError("Нужны одна или две партии одного SKU")
@@ -87,7 +87,7 @@ def describe(ep, panel):
     while day <= lots[-1].expires:
         j = 0 if len(lots) == 1 or day < start else (1 if day <= it.expires else 2)
         portion = shares[HOURS.index(ep.market.hour) :] if day == it.today else shares
-        weights = portion * float(calendar(day, summer))
+        weights = portion * float(calendar_fn(day, summer))
         exposure[j] += weights.sum()
         squares[j] += weights @ weights
         day += DAY
