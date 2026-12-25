@@ -10,6 +10,7 @@ from app.experiment.observed_world import Panel
 from app.experiment.precision_context import context
 from app.experiment.store_world import HOURS, Episode
 from app.experiment.world import RATES
+from app.modules.pricing.adaptive import TrafficModel
 from app.modules.pricing.demand import Market, Observation, category
 from app.modules.pricing.engine import discount, money
 from app.modules.pricing.release import Release
@@ -61,14 +62,28 @@ def remaining(hour):
     return index, (end - hour) / (end - start)
 
 
-def adjust(ctx, factor, sales, expected):
+@dataclass(frozen=True)
+class Estimate:
+    ctx: pricing.Context
+    factor: np.ndarray
+    market: Market
+    expected: float
+    band: int
+
+
+def adjust(
+    ctx, factor, sales, expected, *, traffic: TrafficModel | None = None, band=None
+):
     # Покупки при разных ставках приводим к спросу без акции.
     if expected <= 0 or any(q < 0 or not 0 <= rate <= D("0.5") for rate, q in sales):
         return ctx, None
     observed = sum(q / np.interp(float(rate) * 100, RATES, factor) for rate, q in sales)
-    ratio = float(
-        np.clip((PRIOR_UNITS + observed) / (PRIOR_UNITS + expected), 0.5, 2.0)
-    )
+    if traffic is None:
+        ratio = float(
+            np.clip((PRIOR_UNITS + observed) / (PRIOR_UNITS + expected), 0.5, 2.0)
+        )
+    else:
+        ratio = traffic.correction(band, expected, observed)
     return replace(ctx, volume=ctx.volume * ratio), ratio
 
 
@@ -110,7 +125,7 @@ def forecast(lot, price, sales, scenarios, returns):
     }
 
 
-def recommend(
+def prepare(
     lots: list[Evidence],
     signal: DemandInput,
     observations: Observations,
@@ -142,14 +157,47 @@ def recommend(
     factor = pricing.monotone(
         corrected_curve(pricing.curve(ctx), release.model.predict(demand_x(ctx)))
     )
+    today = lots[0].today
+    calendar = release.context.calendar[category(lots[0].category)]
+    elapsed = ctx.shares[:slot].sum() + ctx.shares[slot] * (1 - left)
+    expected = ctx.daily * calendar[today.month - 1, today.weekday()] * elapsed
+    ratio = signal.visitors_before / signal.visitors_reference
+    band = int(np.searchsorted(release.context.thresholds, ratio))
+    return Estimate(ctx, factor, market, expected, band)
+
+
+def reprice(estimate, sales, *, traffic=None, keep_scenarios=False):
+    ctx, factor = estimate.ctx, estimate.factor
     feedback = None
-    if signal.track_from_open:
-        today = lots[0].today
-        calendar = release.context.calendar[category(lots[0].category)]
-        elapsed = ctx.shares[:slot].sum() + ctx.shares[slot] * (1 - left)
-        expected = ctx.daily * calendar[today.month - 1, today.weekday()] * elapsed
-        ctx, feedback = adjust(ctx, factor, observations.today, expected)
-    plans = pricing.optimize(ctx, factor, keep_scenarios=True)
+    if sales is not None:
+        ctx, feedback = adjust(
+            ctx, factor, sales, estimate.expected, traffic=traffic, band=estimate.band
+        )
+    return pricing.optimize(ctx, factor, keep_scenarios=keep_scenarios), feedback
+
+
+def recommend(
+    lots: list[Evidence],
+    signal: DemandInput,
+    observations: Observations,
+    release: Release,
+    hour: int,
+    *,
+    traffic: TrafficModel | None = None,
+):
+    estimate = prepare(lots, signal, observations, release, hour)
+    market = estimate.market
+    if traffic is not None:
+        if traffic.release != release.version:
+            raise ValueError("Калибровка не соответствует выпуску MLP")
+        if len(lots) != 1 or lots[0].today != lots[0].expires or not 13 <= hour < 22:
+            traffic = None
+    plans, feedback = reprice(
+        estimate,
+        observations.today if signal.track_from_open else None,
+        traffic=traffic,
+        keep_scenarios=True,
+    )
     best, prices = best_plan(lots, plans)
     baseline = plans.index((0,) * len(lots))
     result = []
@@ -176,7 +224,12 @@ def recommend(
             else "Расчёт одной партии",
         ]
         if feedback is not None:
-            reasons.append(f"Поправка по продажам с открытия ×{feedback:.2f}")
+            if traffic is not None:
+                reasons.append(
+                    f"Поправка по трафику и продажам с открытия ×{feedback:.2f}"
+                )
+            else:
+                reasons.append(f"Поправка по продажам с открытия ×{feedback:.2f}")
         result.append(
             Advice(
                 Recommendation(

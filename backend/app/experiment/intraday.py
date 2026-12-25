@@ -20,7 +20,7 @@ from app.schemas.demand import DemandInput
 SEED, COUNT = 124109, 500
 
 
-def scenario(i, shift, *, seed=SEED):
+def scenario(i, shift, *, seed=SEED, with_reference=False):
     ep, state, rng = _context(seed, i)
     supply = ep.supplies[0]
     lot = replace(supply.lot, expires=supply.lot.today)
@@ -40,7 +40,11 @@ def scenario(i, shift, *, seed=SEED):
         visitors_reference=panel.visitors_reference,
         track_from_open=True,
     )
-    return ep, signals, _events(ep, state, rng)
+    events = _events(ep, state, rng)
+    if with_reference:
+        independent = np.random.default_rng([seed, i, 50002])
+        return ep, signals, events, _events(ep, state, independent)
+    return ep, signals, events
 
 
 def replay(ep, signal, events, model, *, ledger=None):
@@ -60,6 +64,14 @@ def replay(ep, signal, events, model, *, ledger=None):
         return int(item.recommendation.saving * 100 / lot.base)
 
     initial = rate(8, lot.stock, ())
+    return simulate(
+        ep, events, initial, {"stock": rate, "feedback": rate}, ledger=ledger
+    )
+
+
+def simulate(ep, events, initial, policies, *, ledger=None):
+    """Каждая стратегия ведёт собственные остатки на общих потоках дня."""
+    lot = ep.supplies[0].lot
     if ledger is None:
         ledger = play(ep, events)
     idx = ledger.index((initial,))
@@ -69,7 +81,7 @@ def replay(ep, signal, events, model, *, ledger=None):
         waste=int((ledger.expired[idx] + ledger.returned[idx]).sum()),
     )
     result = {"fixed": fixed}
-    for mode in ("stock", "feedback"):
+    for mode, decide in policies.items():
         totals = Counter()
         for trial in range(TRIALS):
             sold, net, cashback = 0, 0, 0
@@ -78,15 +90,9 @@ def replay(ep, signal, events, model, *, ledger=None):
             for period, hour in enumerate(HOURS):
                 if sold == lot.stock:
                     break
-                history = tuple(sorted(sales.items())) if mode == "feedback" else ()
+                history = tuple(sorted(sales.items())) if mode != "stock" else None
                 # Без обратной связи передаём отдельный флаг отсутствия покрытия.
-                r = (
-                    initial
-                    if period == 0
-                    else rate(
-                        hour, lot.stock - sold, history if mode == "feedback" else None
-                    )
-                )
+                r = initial if period == 0 else decide(hour, lot.stock - sold, history)
                 changed |= r != initial
                 units = min(
                     lot.stock - sold, int(events.demand[period, trial, RATES.index(r)])

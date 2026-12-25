@@ -1,0 +1,421 @@
+{
+  "synthetic": true,
+  "split": "validation",
+  "seed": 7200311,
+  "episodes": 300,
+  "trials": 40,
+  "release": "precision-1/mlp-1.0/623c09c125d9",
+  "baseline": "intraday-1",
+  "policy": "intraday-2",
+  "bootstrap": 3000,
+  "calibration_sha256": "1feef3a6e0f534aa1f14f16d40fad11ffcb3ae9552baa531f4df21462e7b596e",
+  "selected_weight": 1,
+  "results": {
+    "stable": {
+      "checkpoints": {
+        "13": {
+          "decisions": 11891,
+          "sold_out": 109,
+          "methods": {
+            "fixed": {
+              "hits": 5723,
+              "hit_pct": 48.12884,
+              "gain_pp": -2.2454,
+              "gain_ci95_pp": [
+                -4.02482,
+                -0.48293
+              ],
+              "price_mae_rub": "8.17711",
+              "mean_regret_rub": "11.30441"
+            },
+            "stock": {
+              "hits": 6315,
+              "hit_pct": 53.10739,
+              "gain_pp": 2.73316,
+              "gain_ci95_pp": [
+                1.59133,
+                3.95442
+              ],
+              "price_mae_rub": "6.69262",
+              "mean_regret_rub": "7.27164"
+            },
+            "feedback": {
+              "hits": 5990,
+              "hit_pct": 50.37423,
+              "gain_pp": 0.0,
+              "gain_ci95_pp": [
+                0.0,
+                0.0
+              ],
+              "price_mae_rub": "7.33445",
+              "mean_regret_rub": "9.75792"
+            },
+            "adaptive_1": {
+              "hits": 6146,
+              "hit_pct": 51.68615,
+              "gain_pp": 1.31192,
+              "gain_ci95_pp": [
+                0.56851,
+                2.12208
+              ],
+              "price_mae_rub": "7.05130",
+              "mean_regret_rub": "8.36281"
+            },
+            "adaptive_2": {
+              "hits": 6082,
+              "hit_pct": 51.14793,
+              "gain_pp": 0.77369,
+              "gain_ci95_pp": [
+                0.07599,
+                1.47874
+              ],
+              "price_mae_rub": "7.24985",
+              "mean_regret_rub": "9.42205"
+            }
+          }
+        },
+        "17": {
+          "decisions": 11672,
+          "sold_out": 328,
+          "methods": {
+            "fixed": {
+              "hits": 4841,
+              "hit_pct": 41.47533,
+              "gain_pp": -4.24092,
+              "gain_ci95_pp": [
+                -6.1039,
+                -2.42089
+              ],
+              "price_mae_rub": "10.56845",
+              "mean_regret_rub": "12.50656"
+            },
+            "stock": {
+              "hits": 5467,
+              "hit_pct": 46.83859,
+              "gain_pp": 1.12234,
+              "gain_ci95_pp": [
+                0.23909,
+                2.04866
+              ],
+              "price_mae_rub": "8.18746",
+              "mean_regret_rub": "6.96304"
+            },
+            "feedback": {
+              "hits": 5336,
+              "hit_pct": 45.71624,
+              "gain_pp": 0.0,
+              "gain_ci95_pp": [
+                0.0,
+                0.0
+              ],
+              "price_mae_rub": "8.57137",
+              "mean_regret_rub": "7.77099"
+            },
+            "adaptive_1": {
+              "hits": 5432,
+              "hit_pct": 46.53873,
+              "gain_pp": 0.82248,
+              "gain_ci95_pp": [
+                0.11062,
+                1.55193
+              ],
+              "price_mae_rub": "8.36815",
+              "mean_regret_rub": "7.24058"
+            },
+            "adaptive_2": {
+              "hits": 5373,
+              "hit_pct": 46.03324,
+              "gain_pp": 0.317,
+              "gain_ci95_pp": [
+                -0.35121,
+                0.9488
+              ],
+              "price_mae_rub": "8.51782",
+              "mean_regret_rub": "7.53962"
+            }
+          }
+        }
+      },
+      "day": {
+        "fixed": {
+          "supplied": "12052",
+          "sold": "4244",
+          "waste": "7808",
+          "purchase": "1670205",
+          "checkout": "945846",
+          "discount": "0",
+          "cashback": "346613.125",
+          "profit": "-1070972.125",
+          "gain_rub": "-2217.425",
+          "gain_ci95_rub": [
+            "-3200.15",
+            "-1323.35"
+          ]
+        },
+        "stock": {
+          "supplied": "12052",
+          "sold": "4276.5",
+          "waste": "7775.5",
+          "purchase": "1670205",
+          "checkout": "952642.5",
+          "discount": "0",
+          "cashback": "350912.55",
+          "profit": "-1068475.05",
+          "gain_rub": "279.65",
+          "gain_ci95_rub": [
+            "-51.425",
+            "627.425"
+          ]
+        },
+        "feedback": {
+          "supplied": "12052",
+          "sold": "4276.85",
+          "waste": "7775.15",
+          "purchase": "1670205",
+          "checkout": "952586.5",
+          "discount": "0",
+          "cashback": "351136.2",
+          "profit": "-1068754.7",
+          "gain_rub": "0",
+          "gain_ci95_rub": [
+            "0",
+            "0"
+          ]
+        },
+        "adaptive_1": {
+          "supplied": "12052",
+          "sold": "4276.75",
+          "waste": "7775.25",
+          "purchase": "1670205",
+          "checkout": "952752",
+          "discount": "0",
+          "cashback": "351056.25",
+          "profit": "-1068509.25",
+          "gain_rub": "245.45",
+          "gain_ci95_rub": [
+            "-7.7",
+            "494.425"
+          ]
+        },
+        "adaptive_2": {
+          "supplied": "12052",
+          "sold": "4277.025",
+          "waste": "7774.975",
+          "purchase": "1670205",
+          "checkout": "952829",
+          "discount": "0",
+          "cashback": "351300.2",
+          "profit": "-1068676.2",
+          "gain_rub": "78.5",
+          "gain_ci95_rub": [
+            "-143.35",
+            "292.325"
+          ]
+        }
+      }
+    },
+    "shift": {
+      "checkpoints": {
+        "13": {
+          "decisions": 11876,
+          "sold_out": 124,
+          "methods": {
+            "fixed": {
+              "hits": 5434,
+              "hit_pct": 45.75615,
+              "gain_pp": -3.28393,
+              "gain_ci95_pp": [
+                -5.39926,
+                -1.23113
+              ],
+              "price_mae_rub": "9.96068",
+              "mean_regret_rub": "21.89072"
+            },
+            "stock": {
+              "hits": 5998,
+              "hit_pct": 50.50522,
+              "gain_pp": 1.46514,
+              "gain_ci95_pp": [
+                0.24415,
+                2.76936
+              ],
+              "price_mae_rub": "8.09987",
+              "mean_regret_rub": "15.18390"
+            },
+            "feedback": {
+              "hits": 5824,
+              "hit_pct": 49.04008,
+              "gain_pp": 0.0,
+              "gain_ci95_pp": [
+                0.0,
+                0.0
+              ],
+              "price_mae_rub": "7.97600",
+              "mean_regret_rub": "13.35683"
+            },
+            "adaptive_1": {
+              "hits": 5880,
+              "hit_pct": 49.51162,
+              "gain_pp": 0.47154,
+              "gain_ci95_pp": [
+                -0.16838,
+                1.16533
+              ],
+              "price_mae_rub": "8.02821",
+              "mean_regret_rub": "13.60788"
+            },
+            "adaptive_2": {
+              "hits": 5869,
+              "hit_pct": 49.419,
+              "gain_pp": 0.37892,
+              "gain_ci95_pp": [
+                -0.13417,
+                0.90513
+              ],
+              "price_mae_rub": "7.93946",
+              "mean_regret_rub": "13.33361"
+            }
+          }
+        },
+        "17": {
+          "decisions": 11556,
+          "sold_out": 444,
+          "methods": {
+            "fixed": {
+              "hits": 4673,
+              "hit_pct": 40.43787,
+              "gain_pp": -4.52579,
+              "gain_ci95_pp": [
+                -6.82277,
+                -2.38934
+              ],
+              "price_mae_rub": "11.73979",
+              "mean_regret_rub": "15.62680"
+            },
+            "stock": {
+              "hits": 5265,
+              "hit_pct": 45.56075,
+              "gain_pp": 0.59709,
+              "gain_ci95_pp": [
+                -0.32986,
+                1.55348
+              ],
+              "price_mae_rub": "8.86726",
+              "mean_regret_rub": "9.04748"
+            },
+            "feedback": {
+              "hits": 5196,
+              "hit_pct": 44.96366,
+              "gain_pp": 0.0,
+              "gain_ci95_pp": [
+                0.0,
+                0.0
+              ],
+              "price_mae_rub": "8.92402",
+              "mean_regret_rub": "8.74888"
+            },
+            "adaptive_1": {
+              "hits": 5270,
+              "hit_pct": 45.60402,
+              "gain_pp": 0.64036,
+              "gain_ci95_pp": [
+                0.03459,
+                1.26681
+              ],
+              "price_mae_rub": "8.80486",
+              "mean_regret_rub": "8.52511"
+            },
+            "adaptive_2": {
+              "hits": 5228,
+              "hit_pct": 45.24057,
+              "gain_pp": 0.27691,
+              "gain_ci95_pp": [
+                -0.38763,
+                0.94356
+              ],
+              "price_mae_rub": "8.82745",
+              "mean_regret_rub": "8.42770"
+            }
+          }
+        }
+      },
+      "day": {
+        "fixed": {
+          "supplied": "12052",
+          "sold": "4264.55",
+          "waste": "7787.45",
+          "purchase": "1670205",
+          "checkout": "951491",
+          "discount": "0",
+          "cashback": "356839.95",
+          "profit": "-1075553.95",
+          "gain_rub": "-3911.575",
+          "gain_ci95_rub": [
+            "-6074.525",
+            "-2171.925"
+          ]
+        },
+        "stock": {
+          "supplied": "12052",
+          "sold": "4287.475",
+          "waste": "7764.525",
+          "purchase": "1670205",
+          "checkout": "955639",
+          "discount": "0",
+          "cashback": "357617.2",
+          "profit": "-1072183.2",
+          "gain_rub": "-540.825",
+          "gain_ci95_rub": [
+            "-1272.75",
+            "84.675"
+          ]
+        },
+        "feedback": {
+          "supplied": "12052",
+          "sold": "4287.325",
+          "waste": "7764.675",
+          "purchase": "1670205",
+          "checkout": "955393.5",
+          "discount": "0",
+          "cashback": "356830.875",
+          "profit": "-1071642.375",
+          "gain_rub": "0",
+          "gain_ci95_rub": [
+            "0",
+            "0"
+          ]
+        },
+        "adaptive_1": {
+          "supplied": "12052",
+          "sold": "4287.1",
+          "waste": "7764.9",
+          "purchase": "1670205",
+          "checkout": "955520.5",
+          "discount": "0",
+          "cashback": "356814.525",
+          "profit": "-1071499.025",
+          "gain_rub": "143.35",
+          "gain_ci95_rub": [
+            "-65.5",
+            "367.775"
+          ]
+        },
+        "adaptive_2": {
+          "supplied": "12052",
+          "sold": "4285.725",
+          "waste": "7766.275",
+          "purchase": "1670205",
+          "checkout": "955089",
+          "discount": "0",
+          "cashback": "356428.325",
+          "profit": "-1071544.325",
+          "gain_rub": "98.05",
+          "gain_ci95_rub": [
+            "-107.375",
+            "303.075"
+          ]
+        }
+      }
+    }
+  }
+}
