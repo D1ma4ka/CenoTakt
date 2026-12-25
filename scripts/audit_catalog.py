@@ -1,14 +1,17 @@
 """Локальный замер API через TestClient на новой SQLite, без сетевых портов."""
 
+import argparse
 import json
 import os
 import secrets
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
+from unittest.mock import patch
 
 from alembic import command
 from alembic.config import Config
@@ -94,7 +97,24 @@ def profile(overview, storefront, category_weights):
     }
 
 
-def audit(db_path):
+def paired_load(cabinet, guest, reference):
+    """Два независимых клиента, шесть одновременных пар чтений."""
+    samples = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for _ in range(6):
+            start = perf_counter_ns()
+            private = pool.submit(cabinet.get, "overview")
+            public = pool.submit(guest.get, "customer")
+            a, b = private.result(), public.result()
+            samples.append(round((perf_counter_ns() - start) / 1_000_000, 2))
+            a.raise_for_status()
+            b.raise_for_status()
+            if a.json() != reference[0] or b.json() != reference[1]:
+                raise ValueError("Разные ответы при одновременном чтении каталога")
+    return {"pair_ms": samples, "median_pair_ms": median(samples)}
+
+
+def audit(db_path, paired=False):
     # app.core.database создаёт engine при импорте. Изолируем его до загрузки app.
     if db_path.exists():
         raise FileExistsError(db_path)
@@ -117,19 +137,40 @@ def audit(db_path):
                 "auth/login", json={"login": "demo", "password": password}
             ).raise_for_status()
             cabinet, overview = measure(client, engine, "overview")
-            client.cookies.clear()
-            storefront, customer = measure(client, engine, "customer")
-            return {
+            guest = TestClient(app, base_url="http://testserver/api/v1/")
+            storefront, customer = measure(guest, engine, "customer")
+            result = {
                 "source": "P3 synthetic demo, FastAPI TestClient",
                 "catalog": profile(cabinet, storefront, RESPONSE),
                 "overview": overview,
                 "customer": customer,
             }
+            if paired:
+                result["source"] = "Synthetic demo, TestClient, local hour 13"
+                result["paired"] = paired_load(client, guest, (cabinet, storefront))
+                result["coverage"] = Counter(
+                    "mlp" if b["forecast"] else "pace" if b["risk_forecast"] else "none"
+                    for p in cabinet["products"]
+                    for b in p["batches"]
+                )
+            return result
     finally:
         engine.dispose()
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--paired", action="store_true", help="Параллельное чтение в 13 ч."
+    )
+    paired = parser.parse_args().paired
     with TemporaryDirectory() as folder:
-        result = audit(Path(folder) / "audit.sqlite")
+        path = Path(folder) / "audit.sqlite"
+        if paired:
+            # Импорт app при patch должен видеть тот же изолированный URL.
+            os.environ["DATABASE_URL"] = f"sqlite:///{path}"
+            with patch("app.services.demand.local_hour", return_value=13):
+                result = audit(path, paired=True)
+        else:
+            result = audit(path)
     print(json.dumps(result, indent=2, ensure_ascii=False))

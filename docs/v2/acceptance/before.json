@@ -1,0 +1,106 @@
+{
+  "source": "Synthetic demo, TestClient, local hour 13",
+  "catalog": {
+    "date": "2026-12-25",
+    "mode": "auto",
+    "counts": {
+      "skus": 540,
+      "batches": 696,
+      "units": 21148,
+      "expiring_batches": 239,
+      "expired_batches": 13
+    },
+    "recommendations": {
+      "ok": 568,
+      "fallback": 100,
+      "unavailable": 28
+    },
+    "available_by_category": {
+      "Молочные продукты": 111,
+      "Выпечка": 111,
+      "Овощи": 111,
+      "Фрукты": 111,
+      "Готовая еда": 112,
+      "Напитки": 112
+    },
+    "default_category_weight": 557,
+    "available_zero_sales": 38,
+    "with_cashback": 289
+  },
+  "overview": {
+    "median_ms": 493.57,
+    "samples": [
+      {
+        "ms": 480.11,
+        "sql": 14,
+        "bytes": 950276
+      },
+      {
+        "ms": 443.19,
+        "sql": 14,
+        "bytes": 950276
+      },
+      {
+        "ms": 623.42,
+        "sql": 14,
+        "bytes": 950276
+      },
+      {
+        "ms": 493.57,
+        "sql": 14,
+        "bytes": 950276
+      },
+      {
+        "ms": 494.99,
+        "sql": 14,
+        "bytes": 950276
+      }
+    ]
+  },
+  "customer": {
+    "median_ms": 447.48,
+    "samples": [
+      {
+        "ms": 628.59,
+        "sql": 11,
+        "bytes": 171414
+      },
+      {
+        "ms": 447.48,
+        "sql": 11,
+        "bytes": 171414
+      },
+      {
+        "ms": 442.79,
+        "sql": 11,
+        "bytes": 171414
+      },
+      {
+        "ms": 439.22,
+        "sql": 11,
+        "bytes": 171414
+      },
+      {
+        "ms": 461.13,
+        "sql": 11,
+        "bytes": 171414
+      }
+    ]
+  },
+  "paired": {
+    "pair_ms": [
+      1215.41,
+      864.09,
+      1075.59,
+      886.27,
+      1036.0,
+      866.28
+    ],
+    "median_pair_ms": 961.135
+  },
+  "coverage": {
+    "pace": 555,
+    "none": 128,
+    "mlp": 13
+  }
+}
