@@ -21,24 +21,28 @@ def status(days: int, quantity: int) -> str:
     return "Истекает" if days <= SOON_DAYS else "В наличии"
 
 
-def observations(db, today):
+def observations(db, today, batch_ids=None):
     start = today - timedelta(days=OBSERVATION_DAYS)
     coverage = defaultdict(set)
     sales = defaultdict(int)
-    for row in db.scalars(
-        select(Movement).where(
-            Movement.store_id == db.info.get("store", 1),
-            Movement.batch_id.is_not(None),
-            Movement.day >= start,
-            Movement.day < today,
-        )
-    ):
-        if row.kind == "observed":
-            coverage[row.batch_id].add(row.day)
-        elif row.kind == "sale":
-            sales[row.batch_id] += row.quantity
-        elif row.kind == "cancel":
-            sales[row.batch_id] -= row.quantity
+    query = select(
+        Movement.batch_id, Movement.day, Movement.kind, Movement.quantity
+    ).where(
+        Movement.store_id == db.info.get("store", 1),
+        Movement.batch_id.is_not(None),
+        Movement.day >= start,
+        Movement.day < today,
+        Movement.kind.in_(("observed", "sale", "cancel")),
+    )
+    if batch_ids is not None:
+        query = query.where(Movement.batch_id.in_(batch_ids))
+    for batch_id, day, kind, quantity in db.execute(query):
+        if kind == "observed":
+            coverage[batch_id].add(day)
+        elif kind == "sale":
+            sales[batch_id] += quantity
+        else:
+            sales[batch_id] -= quantity
     return coverage, sales
 
 

@@ -52,3 +52,14 @@ def test_forecast_uses_only_observed_pace_and_same_recommendation():
     zero = assess(replace(lot, sold=0))[1]
     assert zero["profit"] == -lot.cost * lot.stock
     assert zero["cashback"] == zero["sales"] == 0
+
+
+def test_excess_demand_respects_ceiling_and_does_not_add_unnecessary_cashback():
+    from app.modules.pricing.risk import assess
+
+    item = replace(lot, sold=150, stock=5)
+    assert recommend(item).saving == 0
+    advice, forecast = assess(replace(item, ceiling=D("85.00")))
+    assert advice.price == D("85.00")
+    assert forecast["sales"] == forecast["without_cashback"]["sales"] == item.stock
+    assert forecast["waste"] == 0

@@ -55,14 +55,28 @@ def prepare(db, today, only=None):
     model = release.current()
     hour = local_hour()
     rows = defaultdict(list)
-    query = select(Movement).where(
+    query = select(
+        Movement.gtin,
+        Movement.day,
+        Movement.batch_id,
+        Movement.kind,
+        Movement.base,
+        Movement.cashback,
+        Movement.quantity,
+    ).where(
         Movement.store_id == sid,
         Movement.day.between(today - timedelta(days=14), today),
         Movement.kind.in_(("sale", "cancel", "observed")),
     )
     if only is not None:
         query = query.where(Movement.gtin == only.gtin)
-    for row in db.scalars(query):
+    else:
+        query = query.where(
+            Movement.gtin.in_(
+                select(DemandSignal.gtin).where(DemandSignal.store_id == sid)
+            )
+        )
+    for row in db.execute(query):
         rows[row.gtin].append(row)
 
     def advise(product, evidence):

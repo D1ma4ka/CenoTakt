@@ -59,7 +59,13 @@ def train(dev):
 
 
 def candidate(lot, strength):
-    return int(recommend(evidence(lot), strength).saving * 20 / lot.base)
+    saving = recommend(evidence(lot), strength).saving
+    return None if saving is None else int(saving * 20 / lot.base)
+
+
+def hit(index, best):
+    # Пропуск ставки на доступной партии всегда считается промахом.
+    return index is not None and abs(index - best) * 20 <= 20 - best
 
 
 def run(final):
@@ -70,11 +76,7 @@ def run(final):
         for strength in [80, 90, 100, 110, 120]:
             print(
                 strength,
-                sum(
-                    abs(candidate(l, strength) - optimum(l, u)) * 20
-                    <= 20 - optimum(l, u)
-                    for l, u in group
-                ),
+                sum(hit(candidate(l, strength), optimum(l, u)) for l, u in group),
             )
         return
     results = {}
@@ -113,18 +115,23 @@ def run(final):
                         "missing_history": 0,
                     },
                 )
+                row["hits"] += hit(j, best)
+                if j is None:
+                    row["missing"] = row.get("missing", 0) + 1
+                    j = 0  # Цена без акции для MAE, экономики и списаний.
                 diff = abs(price(j) - price(best))
                 row["n"] += 1
-                row["hits"] += diff * 20 <= price(best)
                 row["absolute"] += diff
                 row["loss"] += price(best) * units[best] - price(j) * units[j]
                 row["waste"] += lot.stock * TRIALS - units[j]
                 row["cash"] += (lot.base - price(j)) * units[j]
                 row["nonzero"] += j > 0
                 row["missing_history"] += lot.sold is None
-        index = rates["risk"]
+        index = rates["risk"] or 0
         kind = (
-            "missing"
+            "no_recommendation"
+            if rates["risk"] is None
+            else "missing"
             if lot.sold is None
             else "miss"
             if index != best

@@ -6,7 +6,9 @@ from app.modules.pricing.engine import Quote, money, quote
 from app.modules.pricing.risk import Evidence, assess
 
 
-def render(product, plan, today: date, mode, data, linked, advise=None):
+def render(
+    product, plan, today: date, mode, data, linked, advise=None, *, with_forecast=True
+):
     coverage, sales = data
     evidence = {}
     for b in product.batches:
@@ -43,7 +45,7 @@ def render(product, plan, today: date, mode, data, linked, advise=None):
         if b.id in recommendations:
             rec, parameters, forecast = recommendations[b.id]
         else:
-            rec, risk_forecast = assess(x)
+            rec, risk_forecast = assess(x, with_forecast=with_forecast)
             parameters = {
                 "fallback_reason": reason if rec.price is not None else rec.reasons[0]
             }

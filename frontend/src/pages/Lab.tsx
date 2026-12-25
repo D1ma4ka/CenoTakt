@@ -106,15 +106,33 @@ export function Lab({ simulator }: { simulator: boolean }) {
     choose(b.id);
     set({ ...x, ...inputs(b) });
   }
+  const limits = [
+    ["floor", "Минимум", "₽"],
+    ["ceiling", "Максимум", "₽"],
+    ["cap", "Предел кэшбэка", "%"],
+  ] as const;
+  const changedLimits = limits
+    .filter(([k]) => Number(x.plan[k]) !== Number(plan[k]))
+    .map(
+      ([k, label, unit]) =>
+        label +
+        " " +
+        Number(plan[k]).toLocaleString("ru") +
+        " → " +
+        Number(x.plan[k]).toLocaleString("ru") +
+        " " +
+        unit,
+    );
   async function apply() {
-    if (
-      !confirm(
-        pricing_mode === "auto"
-          ? "Сохранить правила для ручного режима? Пока включён автоматический расчёт, предложения не изменятся."
-          : "Пересчитать предложения всех доступных партий по правилам A?",
-      )
-    )
-      return;
+    const message =
+      pricing_mode === "auto"
+        ? "Сохранить правила для ручного режима? Автоматический расчёт останется включён."
+        : "Пересчитать предложения всех доступных партий по правилам A?";
+    const impact = changedLimits.length
+      ? "\n\nОбщие ограничения изменят расчёт кэшбэка во всём магазине, включая автоматический режим. Цена на кассе останется прежней.\n" +
+        changedLimits.join("\n")
+      : "";
+    if (!confirm(message + impact)) return;
     try {
       await api("pricing", "PUT", x.plan);
       await reload();
@@ -157,6 +175,18 @@ export function Lab({ simulator }: { simulator: boolean }) {
           )}
         </div>
       </Page>
+      {!simulator && !!changedLimits.length && (
+        <section className="between" role="status">
+          <div>
+            <b>Изменятся ограничения для всего магазина</b>
+            <p>{changedLimits.join(" · ")}</p>
+            <small>
+              После сохранения кэшбэк может измениться и в автоматическом
+              режиме. Цена на кассе сохранится.
+            </small>
+          </div>
+        </section>
+      )}
       <div className="lab">
         <section className="stack">
           <h2>Сценарий A</h2>

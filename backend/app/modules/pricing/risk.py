@@ -121,7 +121,13 @@ def assess(x: Evidence, strength: int = 90, *, with_forecast: bool = True):
         sales = sum(scenarios(p)) / len(demands)
         return sales * p - x.cost * x.stock
 
-    price = max(prices, key=result)
+    # Если даже минимальный спрос без акции покрывает весь остаток,
+    # при неотрицательном отклике в каждом сценарии продастся одна и та же партия.
+    price = (
+        max(prices)
+        if factor >= 0 and min(demands) >= x.stock
+        else max(prices, key=result)
+    )
     reasons.append("Максимум ожидаемого результата в границах плана")
     advice = Recommendation(
         status=status, price=money(price), saving=money(x.base - price), reasons=reasons

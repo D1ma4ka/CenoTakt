@@ -277,7 +277,7 @@ def store_report(db: DB, days: int = 90, group: Literal["week", "month"] = "week
 @router.get("/customer")
 def storefront(db: RawDB, store: str = "demo"):
     public_store(db, store)
-    items = catalog(db, current(db))
+    items = build_catalog(db, current(db), date.today(), with_forecast=False)
     offers = []
     for p in items:
         for b in p["batches"]:

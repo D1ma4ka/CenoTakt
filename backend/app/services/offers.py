@@ -9,20 +9,22 @@ from app.repositories.catalog import products
 from app.services.demand import prepare
 
 
-def catalog(db, plan, today, only=None):
+def catalog(db, plan, today, only=None, *, with_forecast=True):
     sid = db.info["store"]
     mode = db.get(State, sid).pricing_mode
-    data = observations(db, today)
+    keys = [b.id for b in only.batches] if only else None
+    data = observations(db, today, keys)
     advise = prepare(db, today, only)
     linked = {}
-    for key, expiry in db.execute(
-        select(Link.batch_id, Link.expires).where(
-            Link.store_id == sid, Link.expires.is_not(None)
-        )
-    ):
+    query = select(Link.batch_id, Link.expires).where(
+        Link.store_id == sid, Link.expires.is_not(None)
+    )
+    if keys is not None:
+        query = query.where(Link.batch_id.in_(keys))
+    for key, expiry in db.execute(query):
         linked.setdefault(key, set()).add(expiry)
     items = [
-        render(p, plan, today, mode, data, linked, advise)
+        render(p, plan, today, mode, data, linked, advise, with_forecast=with_forecast)
         for p in ([only] if only else products(db))
     ]
     return annotate(db, items, today, data)

@@ -20,15 +20,15 @@ from app.schemas.demand import DemandInput
 SEED, COUNT = 124109, 500
 
 
-def scenario(i, shift):
-    ep, state, rng = _context(SEED, i)
+def scenario(i, shift, *, seed=SEED):
+    ep, state, rng = _context(seed, i)
     supply = ep.supplies[0]
     lot = replace(supply.lot, expires=supply.lot.today)
     ep = replace(
         ep, supplies=(replace(supply, lot=lot),), market=replace(ep.market, hour=8)
     )
-    full = _observe(state, np.random.default_rng([SEED, i, 50001]), shift=shift)
-    panel = subset(full, i, 8, seed=SEED + 1000)
+    full = _observe(state, np.random.default_rng([seed, i, 50001]), shift=shift)
+    panel = subset(full, i, 8, seed=seed + 1000)
     signals = DemandInput(
         day=lot.today,
         history_through=lot.today - DAY,
@@ -43,7 +43,7 @@ def scenario(i, shift):
     return ep, signals, _events(ep, state, rng)
 
 
-def replay(ep, signal, events, model):
+def replay(ep, signal, events, model, *, ledger=None):
     lot = ep.supplies[0].lot
 
     @cache
@@ -60,7 +60,8 @@ def replay(ep, signal, events, model):
         return int(item.recommendation.saving * 100 / lot.base)
 
     initial = rate(8, lot.stock, ())
-    ledger = play(ep, events)
+    if ledger is None:
+        ledger = play(ep, events)
     idx = ledger.index((initial,))
     fixed = Counter(
         profit=int(ledger.profit[idx]),

@@ -289,6 +289,20 @@ test("prepare · симуляция, CSV и правила", async ({ page }) =>
   expect(await (await page.request.get("/api/v1/products")).json()).toEqual(
     before,
   );
+  await visit(page, "pricing");
+  await page.getByLabel("Предел скидки, %").fill("0");
+  await expect(page.getByRole("status")).toContainText("автоматическом режиме");
+  const prompt = page.waitForEvent("dialog");
+  const save = btn(page, "Сохранить правила").click();
+  const dialog = await prompt;
+  const warning = dialog.message();
+  await dialog.dismiss();
+  await save;
+  expect(warning).toContain("Предел кэшбэка 50 → 0 %");
+  expect(warning).toContain("Цена на кассе останется прежней");
+  expect(await (await page.request.get("/api/v1/products")).json()).toEqual(
+    before,
+  );
   await visit(page, "catalog");
   page.once("dialog", (d) => d.accept());
   await btn(page, "Перейти на правила").click();

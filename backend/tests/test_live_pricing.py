@@ -393,3 +393,37 @@ def test_comparison_sources_and_boundaries(store):
         assert len(group["models"]) == 6 and len(group["offers"]) == 3
         assert group["model_lots"] and group["offer_lots"]
         assert D(group["offers"]["fixed"]["cashback"]) == 0
+
+
+def test_same_gtin_and_receipt_key_are_separate_for_two_stores(store):
+    a, _, new_account, visitor = store
+    b = new_account()
+    first, second = create(a), create(b)
+    body = {"items": [{"gtin": "00000000000017", "demand": panel()}]}
+    for client in (a, b):
+        assert client.put("integrations/retail/demand", json=body).is_success
+    assert b.put("pricing", json={"cap": 0}).is_success
+    left = a.get(first).json()["batches"][0]
+    right = b.get(second).json()["batches"][0]
+    assert D(left["offer"]["saving"]) > 0 and D(right["offer"]["saving"]) == 0
+    history = f"batches/{right['id']}/recommendations"
+    original = b.get(history).json()
+    assert a.get(history).status_code == 404
+    assert a.post(first + "/sales", json=purchase(left)).is_success
+    assert b.get(second).json()["batches"][0] == right
+    assert b.get(history).json() == original
+    assert b.post(second + "/sales", json=purchase(right)).is_success
+    ref = {"event_id": purchase(left)["event_id"]}
+    endpoint = "integrations/loyalty/sale"
+    assert visitor().post(endpoint, json=ref).status_code == 401
+    assert (
+        a.post(
+            endpoint, json=ref, headers={"X-CSRF-Token": b.headers["X-CSRF-Token"]}
+        ).status_code
+        == 403
+    )
+    assert a.post(endpoint, json=ref).json()["cashback_kopecks"] > 0
+    assert b.post(endpoint, json=ref).json()["cashback_kopecks"] == 0
+    assert a.post("auth/logout").status_code == 204
+    assert a.post(endpoint, json=ref).status_code == 401
+    assert b.post(endpoint, json=ref).is_success

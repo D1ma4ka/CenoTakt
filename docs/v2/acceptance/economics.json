@@ -1,0 +1,209 @@
+{
+  "synthetic": true,
+  "version": "precision-1/mlp-1.0/623c09c125d9",
+  "policy": "intraday-1",
+  "seed": 2606173,
+  "episodes": 500,
+  "trials": 40,
+  "bootstrap": 3000,
+  "stable": {
+    "strategies": {
+      "morning": {
+        "supplied": "19937",
+        "sold": "7029.5",
+        "waste": "12907.5",
+        "purchase": "2688414",
+        "checkout": "1466431.5",
+        "discount": "0",
+        "cashback": "521073.9",
+        "profit": "-1743056.4"
+      },
+      "stock": {
+        "supplied": "19937",
+        "sold": "7085.85",
+        "waste": "12851.15",
+        "purchase": "2688414",
+        "checkout": "1477952.5",
+        "discount": "0",
+        "cashback": "528838.425",
+        "profit": "-1739299.925"
+      },
+      "feedback": {
+        "supplied": "19937",
+        "sold": "7087.075",
+        "waste": "12849.925",
+        "purchase": "2688414",
+        "checkout": "1477941",
+        "discount": "0",
+        "cashback": "530047.9",
+        "profit": "-1740520.9"
+      },
+      "base": {
+        "supplied": "19937",
+        "sold": "3630.1",
+        "waste": "16306.9",
+        "purchase": "2688414",
+        "checkout": "757010",
+        "discount": "0",
+        "cashback": "0",
+        "profit": "-1931404"
+      },
+      "discount15": {
+        "supplied": "19937",
+        "sold": "4456.975",
+        "waste": "15480.025",
+        "purchase": "2688414",
+        "checkout": "789504.65",
+        "discount": "139324.35",
+        "cashback": "0",
+        "profit": "-1898909.35"
+      }
+    },
+    "feedback_vs": {
+      "morning": {
+        "gain_rub": "2535.5",
+        "ci95_rub": [
+          "1357.45",
+          "3859.05"
+        ],
+        "waste_avoided": "57.575",
+        "better": 124,
+        "equal": 305,
+        "worse": 71
+      },
+      "stock": {
+        "gain_rub": "-1220.975",
+        "ci95_rub": [
+          "-1828.975",
+          "-667.4"
+        ],
+        "waste_avoided": "1.225",
+        "better": 80,
+        "equal": 309,
+        "worse": 111
+      },
+      "base": {
+        "gain_rub": "190883.1",
+        "ci95_rub": [
+          "171902.075",
+          "210435.175"
+        ],
+        "waste_avoided": "3456.975",
+        "better": 462,
+        "equal": 10,
+        "worse": 28
+      },
+      "discount15": {
+        "gain_rub": "158388.45",
+        "ci95_rub": [
+          "145000.45",
+          "172976.575"
+        ],
+        "waste_avoided": "2630.1",
+        "better": 496,
+        "equal": 0,
+        "worse": 4
+      }
+    }
+  },
+  "shift": {
+    "strategies": {
+      "morning": {
+        "supplied": "19937",
+        "sold": "7088.425",
+        "waste": "12848.575",
+        "purchase": "2688414",
+        "checkout": "1476203.5",
+        "discount": "0",
+        "cashback": "543750.45",
+        "profit": "-1755960.95"
+      },
+      "stock": {
+        "supplied": "19937",
+        "sold": "7131.675",
+        "waste": "12805.325",
+        "purchase": "2688414",
+        "checkout": "1485491.5",
+        "discount": "0",
+        "cashback": "546174.725",
+        "profit": "-1749097.225"
+      },
+      "feedback": {
+        "supplied": "19937",
+        "sold": "7124.475",
+        "waste": "12812.525",
+        "purchase": "2688414",
+        "checkout": "1484372",
+        "discount": "0",
+        "cashback": "542605",
+        "profit": "-1746647"
+      },
+      "base": {
+        "supplied": "19937",
+        "sold": "3630.1",
+        "waste": "16306.9",
+        "purchase": "2688414",
+        "checkout": "757010",
+        "discount": "0",
+        "cashback": "0",
+        "profit": "-1931404"
+      },
+      "discount15": {
+        "supplied": "19937",
+        "sold": "4456.975",
+        "waste": "15480.025",
+        "purchase": "2688414",
+        "checkout": "789504.65",
+        "discount": "139324.35",
+        "cashback": "0",
+        "profit": "-1898909.35"
+      }
+    },
+    "feedback_vs": {
+      "morning": {
+        "gain_rub": "9313.95",
+        "ci95_rub": [
+          "6385.6",
+          "12830.625"
+        ],
+        "waste_avoided": "36.05",
+        "better": 143,
+        "equal": 303,
+        "worse": 54
+      },
+      "stock": {
+        "gain_rub": "2450.225",
+        "ci95_rub": [
+          "1145.75",
+          "3996.425"
+        ],
+        "waste_avoided": "-7.2",
+        "better": 106,
+        "equal": 308,
+        "worse": 86
+      },
+      "base": {
+        "gain_rub": "184757",
+        "ci95_rub": [
+          "165716.45",
+          "204337.075"
+        ],
+        "waste_avoided": "3494.375",
+        "better": 457,
+        "equal": 9,
+        "worse": 34
+      },
+      "discount15": {
+        "gain_rub": "152262.35",
+        "ci95_rub": [
+          "138560.625",
+          "167064.65"
+        ],
+        "waste_avoided": "2667.5",
+        "better": 482,
+        "equal": 0,
+        "worse": 18
+      }
+    }
+  }
+}

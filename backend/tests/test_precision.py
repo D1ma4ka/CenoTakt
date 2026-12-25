@@ -226,3 +226,20 @@ def test_retraining_cannot_overwrite_an_existing_release(tmp_path):
     with pytest.raises(FileExistsError):
         train(tmp_path)
     assert previous.read_bytes() == b"existing"
+
+
+def test_acceptance_balances_on_common_flows():
+    from app.experiment.acceptance import compare_one
+    from app.experiment.world import TRIALS
+    from app.modules.pricing import release
+
+    model = release.load(release.DEFAULT)
+    a = compare_one(model, 0, False)
+    b = compare_one(model, 0, True)
+    assert a["base"] == b["base"] and a["discount15"] == b["discount15"]
+    assert a["base"]["discount"] == a["base"]["cashback"] == 0
+    assert a["discount15"]["cashback"] == 0
+    for row in a.values():
+        assert row["supplied"] == row["sold"] + row["waste"]
+        assert row["supplied"] % TRIALS == 0
+        assert row["profit"] + row["purchase"] + row["cashback"] == row["checkout"]
