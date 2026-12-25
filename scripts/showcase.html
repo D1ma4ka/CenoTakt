@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:;"
+    />
+    <title>CenoTakt 2.0 · Кэшбэк для товаров с коротким сроком годности</title>
+    <style>
+      @font-face {
+        font-family: Manrope;
+        src: url(data:font/woff2;base64,[[latin]]) format("woff2");
+        font-weight: 200 800;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Manrope;
+        src: url(data:font/woff2;base64,[[cyrillic]]) format("woff2");
+        font-weight: 200 800;
+        unicode-range: U+0400-052F;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :root {
+        --ink: #122e30;
+        --muted: #516769;
+        --accent: #00755e;
+        --line: #d7e3df;
+        --lime: #d8f8e6;
+        --paper: #f8faf8;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          500 16px/1.5 Manrope,
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      .shell {
+        max-width: 1450px;
+        width: 92%;
+        margin: auto;
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+      }
+      header,
+      footer,
+      .row,
+      nav,
+      .toggle,
+      .spread {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header,
+      footer,
+      .spread {
+        justify-content: space-between;
+      }
+      header {
+        padding: 23px 0;
+        border-bottom: 1px solid var(--line);
+        gap: 20px;
+      }
+      .logo {
+        font-size: 23px;
+        letter-spacing: -0.9px;
+        font-weight: 800;
+        gap: 9px;
+      }
+      .logo img {
+        width: 37px;
+      }
+      .logo sup {
+        font-size: 12px;
+        letter-spacing: 0;
+        color: var(--accent);
+      }
+      button,
+      select {
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+        border: 0;
+        background: none;
+        font-weight: 720;
+        font-size: 14px;
+        padding: 10px 15px;
+        border-radius: 10px;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #ef8e3c;
+        outline-offset: 3px;
+      }
+      nav {
+        gap: 4px;
+      }
+      nav button {
+        color: var(--muted);
+      }
+      nav button[aria-current="step"],
+      .toggle [aria-pressed="true"] {
+        background: var(--ink);
+        color: #fff;
+      }
+      button:hover:not(:disabled) {
+        background: var(--lime);
+        color: var(--ink);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      small,
+      .badge {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 610;
+      }
+      .badge {
+        padding: 7px 12px;
+        color: #0b7056;
+        background: #dff5e8;
+        border-radius: 40px;
+      }
+      main {
+        flex: 1;
+        display: grid;
+        align-items: center;
+      }
+      section {
+        min-width: 0;
+        padding: clamp(24px, 4vh, 58px) 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.04fr 1fr;
+        gap: 5%;
+        align-items: center;
+      }
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 14px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.1;
+        letter-spacing: -0.045em;
+        font-weight: 800;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(36px, 4.7vw, 75px);
+      }
+      h2 {
+        font-size: clamp(32px, 3.3vw, 54px);
+      }
+      h3 {
+        font-size: clamp(24px, 2.4vw, 36px);
+      }
+      p {
+        font-size: clamp(15px, 1.3vw, 19px);
+        color: var(--muted);
+        max-width: 66ch;
+        margin: 17px 0 0;
+      }
+      .accent {
+        color: var(--accent);
+      }
+      .price {
+        margin: 32px 0 12px;
+        padding: 20px 0;
+        border-block: 1px solid var(--line);
+      }
+      .numbers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        margin-top: 12px;
+      }
+      .numbers b,
+      .result b {
+        font-size: clamp(22px, 2vw, 32px);
+        letter-spacing: -0.04em;
+        display: block;
+        white-space: nowrap;
+      }
+      .numbers div:last-child {
+        color: var(--accent);
+      }
+      .phone {
+        min-height: 480px;
+        height: clamp(480px, 70vh, 710px);
+        background: #d9f3e7;
+        position: relative;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        border-radius: 28px;
+        isolation: isolate;
+      }
+      .phone:before,
+      .phone:after {
+        content: "";
+        width: 120%;
+        aspect-ratio: 1;
+        border: 1px solid #91dabb;
+        border-radius: 100%;
+        position: absolute;
+        z-index: -1;
+      }
+      .phone:after {
+        width: 80%;
+        background: #c1ead6;
+      }
+      .phone img {
+        height: 92%;
+        position: absolute;
+        width: auto;
+        border: 7px solid #143234;
+        box-shadow: 0 18px 35px #0f423027;
+        border-radius: 29px;
+        max-width: 90%;
+        object-fit: contain;
+        background: #fff;
+      }
+      footer {
+        padding: 17px 0 20px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      footer .row {
+        gap: 8px;
+      }
+      #next {
+        background: var(--accent);
+        color: #fff;
+        padding-inline: 24px;
+      }
+      #next:hover {
+        background: #005e4b;
+      }
+      #previous,
+      select,
+      .toggle {
+        border: 1px solid var(--line);
+        background: white;
+      }
+      #position {
+        font-weight: 750;
+        color: var(--ink);
+      }
+      .toggle {
+        padding: 4px;
+        border-radius: 12px;
+        gap: 3px;
+        width: fit-content;
+        margin: 19px 0;
+      }
+      .toggle button {
+        padding: 8px 13px;
+        font-size: 13px;
+      }
+      .screen {
+        background: white;
+        border: 1px solid var(--line);
+        box-shadow: 0 20px 32px #26332c0a;
+        padding: 0;
+        display: block;
+        width: 100%;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .screen img {
+        display: block;
+        width: 100%;
+      }
+      .store {
+        grid-template-columns: 0.8fr 1.5fr;
+        gap: 4%;
+      }
+      .zoom {
+        display: block;
+        margin: 10px auto 0;
+        text-align: center;
+      }
+      .impact {
+        border-left: 3px solid #10a57b;
+        padding: 0 0 0 17px;
+        margin-top: 22px;
+      }
+      .impact strong {
+        font-size: 24px;
+        font-weight: 800;
+        display: block;
+        margin-bottom: 5px;
+      }
+      dialog {
+        border: none;
+        padding: 0;
+        background: #fff;
+        width: min(1440px, 96vw);
+        max-width: 96vw;
+        border-radius: 12px;
+      }
+      dialog::backdrop {
+        background: #06262ad6;
+      }
+      dialog img {
+        width: 100%;
+        display: block;
+      }
+      dialog button {
+        position: absolute;
+        right: 9px;
+        top: 9px;
+        background: var(--ink);
+        color: white;
+        z-index: 1;
+      }
+      .balance h2 {
+        font-size: clamp(30px, 3vw, 47px);
+      }
+      .spread {
+        flex-wrap: wrap;
+      }
+      .balance .toggle {
+        margin: 0;
+      }
+      .controls {
+        margin: 16px 0;
+        gap: 12px;
+      }
+      label {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      select {
+        color: var(--ink);
+        font-weight: 700;
+        max-width: 100%;
+      }
+      .results {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 1px;
+        background: #486263;
+        color: white;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .result {
+        padding: 16px 23px;
+        background: var(--ink);
+        font-size: 13px;
+      }
+      .result:first-child b {
+        color: #8cecc6;
+      }
+      .result b.adverse {
+        color: #ffba97;
+      }
+      .result b {
+        margin: 3px 0;
+      }
+      .result small {
+        color: #d1e4dc;
+        font-weight: 500;
+        font-size: 12px;
+      }
+      table {
+        width: 100%;
+        margin: 16px 0 9px;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      td,
+      th {
+        border-bottom: 1px solid var(--line);
+        padding: 10px 14px;
+        text-align: right;
+      }
+      th {
+        font-weight: 680;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      tbody tr:last-child {
+        background: var(--lime);
+        font-weight: 770;
+      }
+      tbody tr.ref {
+        background: #e5ebe8;
+      }
+      tbody td:first-child {
+        font-weight: 720;
+      }
+      .caption {
+        font-size: 13px;
+        max-width: 100%;
+        margin: 12px 0 0;
+      }
+      .modelcard {
+        background: var(--ink);
+        color: white;
+        padding: clamp(25px, 4vw, 60px);
+        border-radius: 24px;
+      }
+      .modelcard strong {
+        display: block;
+        font-size: clamp(55px, 7vw, 114px);
+        color: #98f1c8;
+        letter-spacing: -0.06em;
+        line-height: 1.24;
+      }
+      .modelcard p,
+      .modelcard small {
+        color: #ceebe0;
+      }
+      .scale {
+        height: 10px;
+        margin: 34px 0 12px;
+        position: relative;
+        background: #4f6b68;
+        border-radius: 6px;
+      }
+      .scale i {
+        display: block;
+        height: 100%;
+        background: #98f1c8;
+        border-radius: 6px;
+      }
+      .scale:after {
+        content: "";
+        position: absolute;
+        left: 90%;
+        width: 2px;
+        height: 24px;
+        top: -7px;
+        background: white;
+      }
+      .steps {
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+      }
+      .steps li {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-weight: 650;
+        font-size: 16px;
+        padding: 17px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .steps li:before {
+        counter-increment: step;
+        content: counter(step);
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 100%;
+        flex: none;
+        background: var(--lime);
+        color: var(--accent);
+        font-weight: 800;
+      }
+      @media (max-width: 980px) {
+        header {
+          flex-wrap: wrap;
+          gap: 12px;
+          padding: 16px 0;
+        }
+        nav {
+          width: 100%;
+          order: 3;
+        }
+        nav button {
+          flex: auto;
+        }
+        .grid,
+        .results {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+        .results {
+          gap: 1px;
+        }
+        .phone {
+          height: 580px;
+        }
+        .grid > div {
+          min-width: 0;
+        }
+        .screen img {
+          max-height: 70vh;
+          object-fit: contain;
+        }
+        .numbers {
+          gap: 20px;
+        }
+        .caption {
+          font-size: 14px;
+        }
+        .controls label {
+          flex-wrap: wrap;
+        }
+      }
+      @media (max-width: 650px) {
+        .shell {
+          width: 90%;
+        }
+        .logo {
+          font-size: 19px;
+        }
+        .logo img {
+          width: 30px;
+        }
+        .badge {
+          font-size: 11px;
+          padding: 6px 9px;
+        }
+        nav {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        nav button {
+          font-size: 13px;
+          padding: 8px;
+        }
+        .numbers {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+          margin: 14px 0 0;
+        }
+        .numbers div:last-child {
+          grid-column: span 2;
+        }
+        .numbers div:last-child b {
+          font-size: 32px;
+        }
+        .phone {
+          height: min(610px, 171vw);
+        }
+        .price {
+          margin-top: 20px;
+        }
+        .toggle button {
+          padding: 8px;
+          font-size: 12px;
+        }
+        footer {
+          flex-wrap: wrap;
+        }
+        footer > .row {
+          width: 100%;
+          justify-content: space-between;
+        }
+        table,
+        tbody,
+        tr,
+        td {
+          display: block;
+        }
+        thead {
+          display: none;
+        }
+        tr {
+          padding: 9px 14px;
+          border-bottom: 1px solid var(--line);
+        }
+        td {
+          border: 0;
+          display: flex;
+          justify-content: space-between;
+          padding: 4px 0;
+        }
+        td:not(:first-child):before {
+          content: attr(data-label);
+          font-size: 13px;
+          font-weight: 500;
+          color: var(--muted);
+        }
+        td:first-child {
+          margin-bottom: 4px;
+        }
+        button,
+        select {
+          max-width: 100%;
+        }
+        dialog img {
+          min-width: 900px;
+        }
+        dialog button {
+          position: sticky;
+          float: right;
+          top: 0;
+          right: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="logo row">
+          <img src="data:image/svg+xml;base64,[[logo]]" alt="" />CenoTakt<sup
+            >2.0</sup
+          >
+        </div>
+        <nav aria-label="Разделы показа">
+          <button>Покупатель</button><button>Магазин</button
+          ><button>Экономика</button><button>Проверка</button>
+        </nav>
+        <span class="badge">Синтетические данные</span>
+      </header>
+      <main>
+        <section class="grid">
+          <div>
+            <div class="eyebrow">01 &nbsp; / &nbsp; Предложение покупателю</div>
+            <h1>Цена на кассе <span class="accent">остаётся прежней</span></h1>
+            <p>
+              У двух упаковок одного товара могут быть разные сроки годности.
+              CenoTakt подбирает кэшбэк для каждой партии, чтобы помочь магазину
+              продать остатки вовремя.
+            </p>
+            <div class="price">
+              <b>Кефир 1% · 250 мл · партия №129</b>
+              <div class="numbers">
+                <div><small>На кассе</small><b>116,00 ₽</b></div>
+                <div><small>Кэшбэк</small><b>52,20 ₽</b></div>
+                <div><small>После кэшбэка</small><b>63,80 ₽</b></div>
+              </div>
+            </div>
+            <small>Пример из демокаталога. Выплаты отключены.</small>
+          </div>
+          <div class="phone">
+            <img
+              src="data:image/png;base64,[[buyer]]"
+              alt="Витрина магазина. У кефира кэшбэк 52,20 рубля."
+            />
+          </div>
+        </section>
+        <section class="grid store" hidden>
+          <div>
+            <div class="eyebrow">02 &nbsp; / &nbsp; Решение магазина</div>
+            <h2>Как выбирается кэшбэк</h2>
+            <p>
+              Модель оценивает спрос при разных ставках. Алгоритм выбирает
+              наибольшую ожидаемую прибыль в рамках ограничений магазина.
+            </p>
+            <div class="impact">
+              <strong>2,94 → 7,31 шт.</strong>Прогноз продаж кефира из остатка
+              60 упаковок без акции и с кэшбэком 45%.
+            </div>
+            <p>
+              В этом примере ожидаемый убыток снижается с 4 189,61 до 4 066,99
+              ₽. Избыток поставки сохраняется.
+            </p>
+            <div class="toggle" id="views">
+              <button>Партия №129</button><button>Обзор</button>
+            </div>
+          </div>
+          <div>
+            <button class="screen" aria-label="Увеличить снимок">
+              <img
+                src="data:image/png;base64,[[history]]"
+                alt="Рекомендация, прогноз и история партии №129"
+              />
+              <img
+                hidden
+                src="data:image/png;base64,[[forecast]]"
+                alt="Обзор остатков и прогнозы по партиям"
+              />
+            </button>
+            <small class="zoom"
+              >Снимок кабинета · Нажмите, чтобы увеличить</small
+            >
+          </div>
+        </section>
+        <section class="balance" hidden>
+          <div class="eyebrow">03 &nbsp; / &nbsp; Последний день продажи</div>
+          <h2>Что даёт пересчёт по продажам</h2>
+          <p class="caption">
+            500 партий × 40 потоков покупателей. Для каждой стратегии
+            использованы одни и те же сценарии спроса и возвратов.
+          </p>
+          <div class="spread controls">
+            <div class="toggle" id="traffic">
+              <button>Точный сигнал трафика</button
+              ><button>Сдвиг трафика</button>
+            </div>
+            <label
+              >Сравнить с вариантом
+              <select id="base">
+                <option value="morning">Утренняя ставка</option>
+                <option value="stock">Пересчёт по остатку</option>
+                <option value="base">Без акции</option>
+                <option value="discount15">Скидка 15% на кассе</option>
+              </select></label
+            >
+          </div>
+          <div class="results" aria-live="polite">
+            <div class="result">
+              Изменение прибыли<b id="gain"></b><small id="ci"></small>
+            </div>
+            <div class="result">
+              <span id="waste-label"></span><b id="waste"></b
+              ><small>Включая возвраты</small>
+            </div>
+            <div class="result">
+              Партий с лучшим результатом<b id="better"></b
+              ><small id="other"></small>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Стратегия</th>
+                <th>Продажи, шт.</th>
+                <th>Списания, шт.</th>
+                <th>Скидка, ₽</th>
+                <th>Кэшбэк, ₽</th>
+                <th>Прибыль, ₽</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p class="caption" id="finding"></p>
+          <p class="caption">
+            Во всех вариантах получен убыток. Продажи указаны за вычетом
+            возвратов. Из выручки вычтены закупка всего запаса и кэшбэк. Это
+            результат синтетического эксперимента.
+          </p>
+        </section>
+        <section class="grid" hidden>
+          <div class="modelcard">
+            <div>Нейросеть MLP · фиксированная ставка</div>
+            <strong>[[accuracy]]%</strong>
+            <div>[[hits]] попаданий из [[lots]] партий</div>
+            <div class="scale"><i id="score"></i></div>
+            <div class="spread">
+              <small>Независимый тест</small><small>Цель 90%</small>
+            </div>
+            <p>
+              Попадание означает, что цена после кэшбэка отклоняется от
+              расчётного оптимума не более чем на 5%.
+            </p>
+          </div>
+          <div>
+            <div class="eyebrow">04 &nbsp; / &nbsp; Границы проверки</div>
+            <h2>Что проверить в торговой сети</h2>
+            <ol class="steps">
+              <li>Сопоставить прогноз с продажами и списаниями по партиям.</li>
+              <li>
+                Учесть фактическую долю магазина в кэшбэке и компенсации
+                поставщика.
+              </li>
+              <li>Сравнить итоговую прибыль с контрольными магазинами.</li>
+            </ol>
+            <p>
+              Цель 90% пока не достигнута. Для динамического пересчёта измерен
+              финансовый результат, точность по цене отдельно не оценивалась.
+            </p>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <span id="position" aria-live="polite"></span
+        ><span>Автономный показ · Без подключения к кассе или банку</span>
+        <div class="row">
+          <button id="previous">← Назад</button
+          ><button id="next">Далее →</button>
+        </div>
+      </footer>
+    </div>
+    <dialog aria-label="Снимок экрана">
+      <button>Закрыть ×</button><img alt="Увеличенная версия" />
+    </dialog>
+    <template id="manrope-license">[[license]]</template>
+    <script>
+      const data = [[results]];
+      const find = (s) => document.querySelector(s),
+        all = (s) => [...document.querySelectorAll(s)];
+      const pages = all("main section"),
+        tabs = all("nav button"),
+        zoom = find("dialog");
+      let page = 0,
+        traffic = "stable";
+      function show(step) {
+        page = Math.max(0, step) % pages.length;
+        pages.forEach((section, i) => (section.hidden = i !== page));
+        tabs.forEach((btn, i) =>
+          btn.setAttribute("aria-current", i === page ? "step" : "false"),
+        );
+        find("#position").textContent = "0" + (page + 1) + " / 04";
+        find("#next").textContent =
+          page === pages.length - 1 ? "С начала ↺" : "Далее →";
+        find("#previous").disabled = page === 0;
+        window.scrollTo(0, 0);
+      }
+      function options(id, callback) {
+        const buttons = all(id + " button");
+        buttons.forEach(
+          (btn, i) =>
+            (btn.onclick = () => {
+              buttons.forEach((el, j) =>
+                el.setAttribute("aria-pressed", String(i === j)),
+              );
+              callback(i);
+            }),
+        );
+        buttons[0].click();
+      }
+      const fmt = (v, d = 2) =>
+        Number(v).toLocaleString("ru-RU", {
+          minimumFractionDigits: d,
+          maximumFractionDigits: d,
+        });
+      function report() {
+        const reference = find("#base").value;
+        const block = data[traffic],
+          impact = block.feedback_vs[reference];
+        find("#gain").textContent =
+          (impact.gain_rub > 0 ? "+" : "") + fmt(impact.gain_rub) + " ₽";
+        find("#gain").classList.toggle("adverse", impact.gain_rub < 0);
+        const moreWaste = impact.waste_avoided < 0;
+        find("#waste-label").textContent = moreWaste
+          ? "Рост списаний"
+          : "Сокращение списаний";
+        find("#waste").classList.toggle("adverse", moreWaste);
+        find("#waste").textContent =
+          fmt(Math.abs(impact.waste_avoided), 3) + " шт.";
+        find("#better").textContent = impact.better + " из " + data.episodes;
+        find("#other").textContent =
+          impact.equal +
+          " без изменений, " +
+          impact.worse +
+          " с меньшей прибылью";
+        find("#ci").textContent =
+          "95% интервал от " +
+          fmt(impact.ci95_rub[0]) +
+          " до " +
+          fmt(impact.ci95_rub[1]) +
+          " ₽";
+        find("#finding").textContent =
+          traffic === "stable"
+            ? "Когда счётчик отражает текущий спрос, наименьший убыток даёт пересчёт по времени и остатку."
+            : "Когда счётчик не отражает изменение спроса, наименьший убыток даёт пересчёт с учётом продаж.";
+        const titles = {
+          base: "Без акции",
+          discount15: "Скидка 15% на кассе",
+          morning: "Утренняя ставка",
+          stock: "Пересчёт по остатку",
+          feedback: "С учётом продаж",
+        };
+        const tbody = find("tbody");
+        tbody.replaceChildren();
+        for (const [key, name] of Object.entries(titles)) {
+          const r = block.strategies[key],
+            tr = tbody.insertRow();
+          if (key === reference) tr.className = "ref";
+          const values = [
+            name,
+            fmt(r.sold, 3),
+            fmt(r.waste, 3),
+            fmt(r.discount),
+            fmt(r.cashback),
+            fmt(r.profit),
+          ];
+          values.forEach((value, i) => {
+            const cell = tr.insertCell();
+            cell.textContent = value;
+            cell.dataset.label = all("thead th")[i].textContent;
+          });
+        }
+      }
+      options("#traffic", (i) => {
+        traffic = i ? "shift" : "stable";
+        report();
+      });
+      options("#views", (i) =>
+        all(".screen img").forEach((img, j) => (img.hidden = i !== j)),
+      );
+      find("#base").onchange = report;
+      find(".screen").onclick = () => {
+        find("dialog img").src = find(".screen img:not([hidden])").src;
+        zoom.showModal();
+      };
+      find("dialog button").onclick = () => zoom.close();
+      tabs.forEach((btn, i) => (btn.onclick = () => show(i)));
+      find("#previous").onclick = () => show(page - 1);
+      find("#next").onclick = () => show(page + 1);
+      addEventListener("keydown", (event) => {
+        if (zoom.open || event.target.tagName === "SELECT") return;
+        if (event.key === "ArrowRight") show(page + 1);
+        if (event.key === "ArrowLeft") show(page - 1);
+      });
+      find("#score").style.width = "[[ratio]]%";
+      show(0);
+    </script>
+  </body>
+</html>
