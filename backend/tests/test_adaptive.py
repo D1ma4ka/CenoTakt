@@ -143,3 +143,34 @@ def test_cannot_swap_validation_pick_or_prior(tmp_path):
     (folder / "calibration.json").write_text("{}")
     with pytest.raises(ValueError, match="калибровке"):
         check.evaluate(folder, "test", 1)
+
+
+def test_bound_counts_whole_episodes_and_excludes_closed():
+    from app.experiment import adaptive_bound
+
+    records = adaptive_bound.audit_one(release.load(release.DEFAULT), 0)
+    for group in records.values():
+        assert group["17"]["decisions"] <= group["13"]["decisions"] <= TRIALS
+        for row in group.values():
+            assert row["perfect"] * adaptive_bound.REPEATS <= row["hits"]
+            assert row["hits"] <= row["decisions"] * adaptive_bound.REPEATS
+    summary = adaptive_bound.bound(
+        {"decisions": 10000, "hits": 80000, "perfect": 0}, 500
+    )
+    assert summary["optimistic_pct"] == 50
+    assert 50 < summary["upper_95_pct"] < 100
+
+
+def test_adoption_rule_needs_financial_gain_and_no_accuracy_loss():
+    report = {
+        "day": {"new": {"gain_ci95_rub": ["0.01", "2.1"]}},
+        "checkpoints": {
+            "17": {"methods": {"new": {"hits": 5}, "feedback": {"hits": 5}}}
+        },
+    }
+    assert check.eligible_for_default({"stable": report}, "new")
+    report["day"]["new"]["gain_ci95_rub"][0] = "0"
+    assert not check.eligible_for_default({"stable": report}, "new")
+    report["day"]["new"]["gain_ci95_rub"][0] = "0.01"
+    report["checkpoints"]["17"]["methods"]["new"]["hits"] = 4
+    assert not check.eligible_for_default({"stable": report}, "new")

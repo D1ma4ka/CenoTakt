@@ -1,0 +1,42 @@
+{
+  "synthetic": true,
+  "seed": 7400311,
+  "episodes": 500,
+  "trials": 40,
+  "repeats": 16,
+  "release": "precision-1/mlp-1.0/623c09c125d9",
+  "results": {
+    "stable": {
+      "13": {
+        "decisions": 19797,
+        "perfect": 1609,
+        "best_hits": 190866,
+        "optimistic_pct": 60.25724,
+        "upper_95_pct": 65.78669
+      },
+      "17": {
+        "decisions": 19277,
+        "perfect": 1058,
+        "best_hits": 167676,
+        "optimistic_pct": 54.36401,
+        "upper_95_pct": 60.04262
+      }
+    },
+    "shift": {
+      "13": {
+        "decisions": 19780,
+        "perfect": 1798,
+        "best_hits": 191939,
+        "optimistic_pct": 60.64807,
+        "upper_95_pct": 66.18227
+      },
+      "17": {
+        "decisions": 18998,
+        "perfect": 1184,
+        "best_hits": 165771,
+        "optimistic_pct": 54.53567,
+        "upper_95_pct": 60.29768
+      }
+    }
+  }
+}
