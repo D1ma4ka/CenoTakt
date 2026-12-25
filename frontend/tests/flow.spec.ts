@@ -291,7 +291,11 @@ test("prepare · симуляция, CSV и правила", async ({ page }) =>
   );
   await visit(page, "pricing");
   await page.getByLabel("Предел скидки, %").fill("0");
-  await expect(page.getByRole("status")).toContainText("автоматическом режиме");
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "ограничения для всего магазина" }),
+  ).toContainText("автоматическом режиме");
   const prompt = page.waitForEvent("dialog");
   const save = btn(page, "Сохранить правила").click();
   const dialog = await prompt;
