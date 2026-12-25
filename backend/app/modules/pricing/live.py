@@ -10,7 +10,7 @@ from app.experiment.observed_world import Panel
 from app.experiment.precision_context import context
 from app.experiment.store_world import HOURS, Episode
 from app.experiment.world import RATES
-from app.modules.pricing.adaptive import TrafficModel
+from app.modules.pricing import adaptive
 from app.modules.pricing.demand import Market, Observation, category
 from app.modules.pricing.engine import discount, money
 from app.modules.pricing.release import Release
@@ -36,6 +36,7 @@ class Advice:
     recommendation: Recommendation
     forecast: dict
     feedback: float | None
+    policy: str = POLICY
 
 
 def eligible(lots):
@@ -72,7 +73,13 @@ class Estimate:
 
 
 def adjust(
-    ctx, factor, sales, expected, *, traffic: TrafficModel | None = None, band=None
+    ctx,
+    factor,
+    sales,
+    expected,
+    *,
+    traffic: adaptive.TrafficModel | None = None,
+    band=None,
 ):
     # Покупки при разных ставках приводим к спросу без акции.
     if expected <= 0 or any(q < 0 or not 0 <= rate <= D("0.5") for rate, q in sales):
@@ -183,7 +190,7 @@ def recommend(
     release: Release,
     hour: int,
     *,
-    traffic: TrafficModel | None = None,
+    traffic: adaptive.TrafficModel | None = None,
 ):
     estimate = prepare(lots, signal, observations, release, hour)
     market = estimate.market
@@ -241,6 +248,9 @@ def recommend(
                 ),
                 estimates,
                 feedback,
+                adaptive.POLICY
+                if traffic is not None and feedback is not None
+                else POLICY,
             )
         )
     return result

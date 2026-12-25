@@ -1,2 +1,5 @@
 *.bat text eol=crlf
 *.sh text eol=lf
+
+# Файлы калибровки проверяются по контрольным суммам при загрузке.
+models/adaptive/*.json text eol=lf

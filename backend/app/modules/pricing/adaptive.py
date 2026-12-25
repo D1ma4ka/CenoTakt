@@ -1,7 +1,10 @@
 """Оценка спроса по показаниям счётчика и уже состоявшимся продажам."""
 
 import json
+import logging
+import os
 from dataclasses import dataclass
+from hashlib import sha256
 from math import isfinite
 from pathlib import Path
 
@@ -10,6 +13,9 @@ import numpy as np
 from app.modules.pricing.release import Release
 
 POLICY = "intraday-2"
+LOG = logging.getLogger(__name__)
+# Зафиксированная до теста валидация c390f15. Нужна для воспроизводимости выпуска.
+VALIDATION = "72d674af34079e9b4c29ded2fe81b24f46d4f915e095a59337ed42d76e2792d4"
 DEFAULT = Path(__file__).resolve().parents[4] / "models" / "adaptive"
 
 
@@ -53,7 +59,11 @@ class TrafficModel:
 
 
 def read(folder: Path, model: Release, weight: int) -> TrafficModel:
-    info = json.loads((folder / "calibration.json").read_text(encoding="utf-8"))
+    return decode((folder / "calibration.json").read_bytes(), model, weight)
+
+
+def decode(raw: bytes, model: Release, weight: int) -> TrafficModel:
+    info = json.loads(raw)
     if info["release"] != model.version or info["policy"] != POLICY:
         raise ValueError("Калибровка не соответствует выпуску MLP")
     return TrafficModel(
@@ -62,3 +72,26 @@ def read(folder: Path, model: Release, weight: int) -> TrafficModel:
         model.context.traffic,
         weight,
     )
+
+
+def current(model: Release) -> TrafficModel | None:
+    """Повреждённая или несовместимая калибровка не отключает штатную MLP."""
+    if os.environ.get("CENOTAKT_INTRADAY_POLICY", POLICY) != POLICY:
+        return None
+    try:
+        manifest = (DEFAULT / "validation.json").read_bytes()
+        if sha256(manifest).hexdigest() != VALIDATION:
+            raise ValueError("Изменена валидация поправки")
+        selected = json.loads(manifest)
+        if selected["release"] != model.version:
+            return None
+        raw = (DEFAULT / "calibration.json").read_bytes()
+        if sha256(raw).hexdigest() != selected["calibration_sha256"]:
+            raise ValueError("Изменены веса поправки")
+        return decode(raw, model, selected["selected_weight"])
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        LOG.warning(
+            "Калибровка трафика недоступна (%s). Сохранена прежняя поправка.",
+            type(error).__name__,
+        )
+        return None

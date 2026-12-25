@@ -15,7 +15,7 @@ from app.api.auth import attempts
 from app.core.database import Base, database
 from app.main import app
 from app.models.tables import DemandSignal, Movement, Shop, State
-from app.modules.pricing import release
+from app.modules.pricing import adaptive, release
 from app.modules.pricing.engine import Plan
 from app.services import demand
 
@@ -27,6 +27,7 @@ def store(tmp_path, monkeypatch):
     monkeypatch.setenv("CENOTAKT_DEMO_REGISTRATION", "1")
     monkeypatch.setenv("CENOTAKT_DEMO_KEY", key)
     monkeypatch.delenv("CENOTAKT_MODEL_RELEASE", raising=False)
+    monkeypatch.delenv("CENOTAKT_INTRADAY_POLICY", raising=False)
     monkeypatch.setattr(demand, "local_hour", lambda: 13)
     engine = create_engine(f"sqlite:///{tmp_path / 'store.sqlite'}")
 
@@ -120,13 +121,17 @@ def purchase(b):
     }
 
 
-def test_sale_reprices_future_only(store):
+@pytest.mark.parametrize("policy", ["intraday-1", "intraday-2"])
+def test_sale_reprices_future_only(store, monkeypatch, policy):
+    if policy == "intraday-1":
+        monkeypatch.setenv("CENOTAKT_INTRADAY_POLICY", policy)
     c, engine, _, visitor = store
     path = create(c)
     old = c.get(path).json()["batches"][0]
     assert old["recommendation"]["model"] == "risk-1.0" and old["forecast"] is None
     b = c.put(path + "/demand", json=panel()).json()["batches"][0]
     assert b["recommendation"]["model"] == release.current().version
+    assert b["calculation"]["policy"] == policy
     assert b["calculation"]["sales_today"] == 0 and b["calculation"]["feedback"] < 1
     assert D(b["offer"]["saving"]) > 0
     assert 0 < D(b["forecast"]["sales"]) <= 12
@@ -155,7 +160,7 @@ def test_sale_reprices_future_only(store):
         assert row.quantity == 10 and row.cashback == int(100 * D(data["cashback"]))
         assert (
             row.terms["model"] == release.current().version
-            and row.terms["policy"] == "intraday-1"
+            and row.terms["policy"] == policy
         )
         assert row.terms["price"] + row.cashback == row.base
     final = purchase(new) | {"quantity": 2, "event_id": "receipt-2"}
@@ -427,3 +432,83 @@ def test_same_gtin_and_receipt_key_are_separate_for_two_stores(store):
     assert a.post("auth/logout").status_code == 204
     assert a.post(endpoint, json=ref).status_code == 401
     assert b.post(endpoint, json=ref).is_success
+
+
+@pytest.mark.parametrize(
+    "ends,hour,tracked",
+    [
+        ((0,), 8, True),
+        ((0,), 13, False),
+        ((1,), 17, True),
+        ((0, 2), 17, True),
+        ((0,), 22, True),
+    ],
+)
+def test_uncovered_cases_retain_original_policy(
+    store, monkeypatch, ends, hour, tracked
+):
+    client, _, _, _ = store
+    monkeypatch.setattr(demand, "local_hour", lambda: hour)
+    path = create(client, ends)
+    payload = panel() | {"track_from_open": tracked}
+    batches = client.put(path + "/demand", json=payload).json()["batches"]
+    assert all(b["calculation"]["policy"] == "intraday-1" for b in batches)
+    if not tracked:
+        assert batches[0]["calculation"]["feedback"] is None
+
+
+def test_bad_calibration_preserves_mlp_and_old_sales(store, monkeypatch, tmp_path):
+    client, engine, _, _ = store
+    path = create(client)
+    first = client.put(path + "/demand", json=panel()).json()["batches"][0]
+    assert first["calculation"]["policy"] == "intraday-2"
+    assert client.post(path + "/sales", json=purchase(first)).is_success
+    folder = tmp_path / "adaptive"
+    copytree(adaptive.DEFAULT, folder)
+    monkeypatch.setattr(adaptive, "DEFAULT", folder)
+    for name in ("calibration.json", "validation.json"):
+        file = folder / name
+        original = file.read_bytes()
+        file.write_bytes(original + b" ")
+        batch = client.get(path).json()["batches"][0]
+        assert batch["calculation"]["policy"] == "intraday-1"
+        assert batch["recommendation"]["model"] == release.current().version
+        file.write_bytes(original)
+    monkeypatch.setenv("CENOTAKT_INTRADAY_POLICY", "intraday-1")
+    assert client.get(path).json()["batches"][0] == batch
+    assert client.post(path + "/sales", json=purchase(first)).json()["replayed"]
+    with Session(engine) as db:
+        row = db.scalars(select(Movement)).one()
+        assert row.terms["policy"] == "intraday-2"
+        assert row.cashback == int(100 * D(first["offer"]["saving"]))
+
+
+def test_other_batch_sales_block_single_lot_adjustment(store):
+    client, _, _, _ = store
+    path = create(client, (0, 1))
+    batches = client.put(path + "/demand", json=panel()).json()["batches"]
+    later = max(batches, key=lambda x: x["expires"])
+    payload = purchase(later) | {"quantity": later["quantity"]}
+    assert client.post(path + "/sales", json=payload).is_success
+    batch = next(b for b in client.get(path).json()["batches"] if b["quantity"])
+    assert batch["days"] == 0 and batch["calculation"]["policy"] == "intraday-1"
+
+
+def test_adaptive_evening_store_limits_and_rollback(store, monkeypatch):
+    client, _, _, _ = store
+    monkeypatch.setattr(demand, "local_hour", lambda: 17)
+    path = create(client)
+    client.put(path + "/demand", json=panel()).raise_for_status()
+    client.put("pricing", json={"cap": "12.50", "floor": "110.00"}).raise_for_status()
+    current = client.get(path).json()["batches"][0]
+    assert current["calculation"]["policy"] == "intraday-2"
+    assert D(current["offer"]["price"]) >= 110 and D(current["percent"]) <= D("12.50")
+    assert D(current["offer"]["price"]) + D(current["offer"]["saving"]) == D(
+        current["base"]
+    )
+    monkeypatch.setenv("CENOTAKT_INTRADAY_POLICY", "intraday-1")
+    previous = client.get(path).json()["batches"][0]
+    assert previous["calculation"]["policy"] == "intraday-1"
+    assert previous["calculation"]["feedback"] != current["calculation"]["feedback"]
+    monkeypatch.delenv("CENOTAKT_INTRADAY_POLICY")
+    assert client.get(path).json()["batches"][0] == current

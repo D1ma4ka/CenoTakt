@@ -7,7 +7,7 @@ from decimal import Decimal as D
 from sqlalchemy import select
 
 from app.models.tables import DemandSignal, Movement
-from app.modules.pricing import live, release
+from app.modules.pricing import adaptive, live, release
 from app.modules.pricing.demand import Observation
 from app.modules.pricing.risk import blocked
 from app.schemas.demand import DemandInput
@@ -54,6 +54,7 @@ def prepare(db, today, only=None):
         return None
     model = release.current()
     hour = local_hour()
+    traffic = adaptive.current(model) if model is not None and 13 <= hour < 22 else None
     rows = defaultdict(list)
     query = select(
         Movement.gtin,
@@ -99,8 +100,18 @@ def prepare(db, today, only=None):
             signal = DemandInput.model_validate(record.payload)
             if signal.day != today:
                 return {}, "Нужны свежие счётчики трафика"
-            observed = observations(product, rows[product.gtin], today)
-            advice = live.recommend(lots, signal, observed, model, hour)
+            movements = rows[product.gtin]
+            observed = observations(product, movements, today)
+            # Учитывать только сопоставимый с экспериментом день одной партии.
+            single = len(active) == 1 and not any(
+                row.batch_id != active[0]
+                and row.day == today
+                and row.kind in {"sale", "cancel"}
+                for row in movements
+            )
+            advice = live.recommend(
+                lots, signal, observed, model, hour, traffic=traffic if single else None
+            )
         except (ValueError, KeyError, ArithmeticError, IndexError):
             return {}, "Нет допустимого прогноза MLP для данных и ограничений плана"
         results = {}
@@ -112,7 +123,7 @@ def prepare(db, today, only=None):
             results[k] = (
                 item.recommendation,
                 {
-                    "policy": live.POLICY,
+                    "policy": item.policy,
                     "source": record.source,
                     "hour": hour,
                     "history_days": len(observed.history),
